@@ -296,3 +296,11 @@ a.next-slot:hover{border-color:var(--gold)}
 .known{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;border:1px solid #ffffff1f;border-radius:12px;margin-bottom:6px}
 .two{display:grid;gap:0 12px}
 @media(min-width:560px){.two{grid-template-columns:1fr 1fr}}
+.me-next{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px;padding:8px 10px;border-radius:10px;background:#c8a24a14}
+#sendHint.err{text-align:center}
+
+.me-bday{margin:8px 0;padding:10px 12px;border-radius:12px;background:linear-gradient(135deg,#c8a24a33,#c8a24a11);border:1px solid #c8a24a66;font-size:14.5px}
+#bdayBox{margin-top:14px}
+#bdayBox .two{display:grid;grid-template-columns:1fr 1.4fr;gap:10px;margin-top:6px}
+#bdayBox select{width:100%;min-height:50px;padding:10px 12px;border-radius:12px;border:1px solid #ffffff22;background:#0e0e12;color:inherit;font:inherit;font-size:16px}
+.bd-hint{display:block;color:#9A9AA3;font-size:13px}

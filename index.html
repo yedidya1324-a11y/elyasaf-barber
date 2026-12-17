@@ -73,7 +73,7 @@
       <ol class="progress" aria-label="שלבי קביעת התור">
         <li data-step="1" class="on"><b>1</b><span>שירות</span></li>
         <li data-step="2"><b>2</b><span>מועד</span></li>
-        <li data-step="3"><b>3</b><span>אישור</span></li>
+        <li data-step="3"><b>3</b><span>פרטים</span></li>
       </ol>
 
       <!-- שלב 1 -->
@@ -87,7 +87,7 @@
         <div class="step-head"><button class="back" type="button" data-back="1">→ חזרה</button><h3>מתי נוח לך?</h3></div>
         <div class="days" id="days" role="radiogroup" aria-label="בחירת יום"></div>
         <p class="day-title" id="dayTitle"></p>
-        <p class="hint">בחר שעה מועדפת – אליסף מאשר את התור בהודעה חוזרת.</p>
+        <p class="hint" id="slotHint">אלה השעות הפנויות באמת – בחירה כאן שומרת לך את התור.</p>
         <div class="slots" id="slots" role="radiogroup" aria-label="בחירת שעה"></div>
       </div>
 
@@ -108,11 +108,17 @@
             <p class="err" id="fNameErr" hidden>רק שם, כדי שאליסף יידע מי מגיע 🙂</p>
             <p class="err" id="fPhoneErr" hidden>מספר נייד ישראלי, למשל 050-1234567</p>
             <label class="chk"><input type="checkbox" id="fRemember" checked> <span>זכור אותי במכשיר הזה – בפעם הבאה בלי למלא כלום</span></label>
-            <label class="chk" id="optInBox" hidden><input type="checkbox" id="fOptIn"> <span>אשמח לקבל תזכורות והטבות בוואטסאפ</span></label>
+            <label class="chk" id="optInBox"><input type="checkbox" id="fOptIn"> <span>אשמח לקבל תזכורות והטבות בוואטסאפ</span></label>
             <p class="hint" id="privacy"></p>
           </div>
           <div id="addonBox"></div>
           <div id="perkBox" role="radiogroup" aria-label="הטבה"></div>
+          <div id="bdayBox">
+            <label for="fBdD">יום הולדת 🎁 <small>(לא חובה)</small></label>
+            <small class="bd-hint">מקבלים הטבה סביב יום ההולדת. נשמר פעם אחת.</small>
+            <div class="two"><select id="fBdD" aria-label="יום"></select><select id="fBdM" aria-label="חודש"></select></div>
+            <p class="err" id="fBdErr" hidden></p>
+          </div>
           <label for="fNote">הערה <small>(לא חובה)</small></label>
           <input id="fNote" name="note" maxlength="120" placeholder="למשל: רוצה פייד נמוך">
           <div class="send" id="sendBtns"></div>
@@ -124,15 +130,15 @@
       <!-- אחרי שליחה -->
       <div class="step done" data-panel="4" hidden>
         <div class="check" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-15"/></svg></div>
-        <h3>כמעט! נשאר רק ללחוץ "שלח" בוואטסאפ</h3>
+        <h3>התור נקבע! נתראה ✂️</h3>
         <p id="doneTxt"></p>
         <div class="done-acts">
-          <a class="btn btn-wa" id="resendWa" href="#" target="_blank" rel="noopener">פתח שוב את הוואטסאפ</a>
-          <button class="btn btn-ghost" type="button" id="copyMsg">העתקת ההודעה</button>
+          <a class="btn" id="icsBtn" href="#" download="tor-eliasaf.ics">הוספה ליומן</a>
+          <a class="btn btn-ghost" id="gcalBtn" href="#" target="_blank" rel="noopener">יומן גוגל</a>
         </div>
-        <p class="hint">שמור תזכורת זמנית ביומן: <a href="#" id="icsBtn" download="tor-eliasaf.ics">לאייפון / אאוטלוק</a> · <a href="#" id="gcalBtn" target="_blank" rel="noopener">ליומן גוגל</a></p>
-        <p class="hint">אין וואטסאפ במחשב הזה? התקשר: <a href="#" id="callLink"></a></p>
-        <div class="done-acts"><button class="back" type="button" id="editBack">→ עריכת הפרטים</button><button class="back" type="button" id="again">קביעת תור נוסף</button></div>
+        <p class="hint">משהו השתנה? אפשר לבטל עד <span id="cancelHrs">3</span> שעות לפני – <button type="button" class="link" id="cancelBtn">ביטול התור</button></p>
+        <p class="hint">שאלה? <a href="#" id="askWa" target="_blank" rel="noopener">וואטסאפ לאליסף</a> · <a href="#" id="callLink"></a></p>
+        <div class="done-acts"><button class="back" type="button" id="again">קביעת תור נוסף</button></div>
       </div>
     </div>
   </div>
@@ -213,7 +219,7 @@
       <a class="btn" href="#book" data-goto-book id="aboutCta">קבע תור ראשון</a>
     </div>
     <ol class="expect">
-      <li><b>1</b><div><strong>קובעים בוואטסאפ</strong><span>בוחרים שירות ושעה, ואליסף מאשר בהודעה.</span></div></li>
+      <li><b>1</b><div><strong>קובעים באתר</strong><span>בוחרים שירות ושעה פנויה – והתור שלך. בלי לחכות לאישור.</span></div></li>
       <li><b>2</b><div><strong>דקה של התאמה</strong><span>מדברים על הסגנון, מבנה הראש והשגרה שלך.</span></div></li>
       <li><b>3</b><div><strong>יוצא מסודר ומוכן</strong><span>גימור מדויק וטיפ איך לסדר את השיער בבית.</span></div></li>
     </ol>
@@ -276,6 +282,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <script src="js/config.js"></script>
+<script src="js/repo.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

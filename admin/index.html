@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ניהול – אליסף אמיר</title>
+<meta name="claude:search" content="דשבורד ניהול בעברית למספרה של ספר יחיד: יומן תורים עם סטטוסים, קופה מהירה, הכנסות הוצאות ורווח נקי, לקוחות חוזרים ומכ״ם מתגעגעים, תפוסה ומפת חום, מלאי, טיפים חכמים וייצוא לרואה חשבון. עיצוב כהה עם זהב, מותאם לטלפון ביד אחת.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0B0B0D">
+<link rel="icon" href="../media/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Hebrew:wght@400;500;600;700&family=Suez+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/admin.css">
+</head>
+<body>
+
+<!-- ========== כניסה ========== -->
+<section class="login" id="login" hidden>
+  <div class="login-box">
+    <div class="logo-c"><img src="../media/logo.png" alt=""></div>
+    <h1>ניהול המספרה</h1>
+    <p class="mute" id="loginSub">כניסה לאליסף בלבד</p>
+    <form id="loginForm" novalidate>
+      <div id="cloudFields">
+        <label for="lEmail">אימייל</label>
+        <input id="lEmail" type="email" autocomplete="username" dir="ltr" required>
+        <label for="lPass">סיסמה</label>
+        <input id="lPass" type="password" autocomplete="current-password" dir="ltr" required>
+      </div>
+      <p class="err" id="loginErr" hidden></p>
+      <button class="btn big" type="submit" id="loginBtn">כניסה</button>
+    </form>
+    <p class="mute small" id="demoNote" hidden>מצב הדגמה: הנתונים לדוגמה ונשמרים רק בדפדפן הזה. אחרי חיבור ל-Supabase הכניסה תהיה באימייל וסיסמה.</p>
+    <a class="mute small" href="../">← חזרה לאתר</a>
+  </div>
+</section>
+
+<!-- ========== האפליקציה ========== -->
+<div class="app" id="app" hidden>
+  <header class="top">
+    <div class="who"><div class="logo-c sm"><img src="../media/logo.png" alt=""></div><div><b>אליסף</b><small id="modeTag"></small></div></div>
+    <div class="top-acts">
+      <span class="sync" id="sync" title="סנכרון"></span>
+      <button class="btn sm" type="button" id="quickAdd">+ תור</button>
+    </div>
+  </header>
+  <main class="view" id="view" tabindex="-1"></main>
+  <nav class="tabs" aria-label="ניווט">
+    <button type="button" data-tab="today" class="on"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span>היום</span></button>
+    <button type="button" data-tab="cal"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>יומן</span></button>
+    <button type="button" data-tab="money"><svg viewBox="0 0 24 24"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/></svg><span>כספים</span></button>
+    <button type="button" data-tab="clients"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.8 2.6 2.6 3 5.2"/></svg><span>לקוחות</span></button>
+    <button type="button" data-tab="more"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>עוד</span><i class="badge" id="moreBadge" hidden></i></button>
+  </nav>
+</div>
+
+<!-- ========== גיליון תחתון (חלונות פעולה) ========== -->
+<div class="sheet" id="sheet" hidden>
+  <div class="sheet-bg" data-close></div>
+  <div class="sheet-box" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
+    <div class="sheet-grip" data-close></div>
+    <div id="sheetBody"></div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+
+<script src="../js/config.js"></script>
+<script src="../js/repo.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="../js/admin.js"></script>
+</body>
+</html>
