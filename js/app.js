@@ -63,18 +63,48 @@
   let tT;
   function toast(msg) { const t = $('#toast'); t.textContent = msg; t.hidden = false; clearTimeout(tT); tT = setTimeout(() => (t.hidden = true), 3200); }
 
+  /* ===================== לקוח מוכר (שמור במכשיר) ===================== */
+  const ME_KEY = 'ea_me';
+  function getMe() {
+    try {
+      const m = JSON.parse(localStorage.getItem(ME_KEY) || 'null');
+      if (m && m.name) return m;
+      const old = localStorage.getItem('ea_name'); /* מעבר מהגרסה הקודמת */
+      return old ? { name: old, phone: '', count: 0 } : null;
+    } catch (e) { return null; }
+  }
+  function setMe(m) { try { m ? localStorage.setItem(ME_KEY, JSON.stringify(m)) : (localStorage.removeItem(ME_KEY), localStorage.removeItem('ea_name')); } catch (e) {} }
+  const normPhone = v => { let d = String(v).replace(/\D/g, ''); if (d.startsWith('972')) d = '0' + d.slice(3); return d; };
+  const validPhone = v => /^05\d{8}$/.test(normPhone(v));
+  const fmtPhone = v => { const d = normPhone(v); return d.length === 10 ? d.slice(0, 3) + '-' + d.slice(3) : v; };
+  function renderMe() {
+    const m = getMe(), box = $('#meCard');
+    if (!m) { box.hidden = true; return; }
+    const last = m.last && svcById(m.last);
+    const every = S.loyaltyEvery || 0, got = every ? (m.count || 0) % every : 0;
+    const stamps = every ? `<div class="stamps" aria-label="כרטיסיית נאמנות: ${got} מתוך ${every}">${Array.from({ length: every }, (_, i) => `<i class="${i < got ? 'on' : ''}"></i>`).join('')}</div><small>${got}/${every} בכרטיסייה – ה-${every} עלינו</small>` : '';
+    box.innerHTML = `<div class="me-top"><b>היי ${esc(m.name)} 👋</b><button type="button" class="link" id="meOut">לא אתה?</button></div>
+      ${last ? `<button type="button" class="btn btn-sm" id="meAgain">שוב ${esc(last.name)}? קבע בלחיצה</button>` : ''}${stamps}`;
+    box.hidden = false;
+  }
+
   /* ===================== HERO ===================== */
   function renderHero() {
     $('#heroEyebrow').textContent = (S.tagline || 'מספרה לגברים') + (S.city ? ' · ' + S.city : '');
     const b = [];
     if (S.rating) b.push(`<li><b>★ ${esc(S.rating)}</b> בגוגל${S.reviewsCount ? ` (${esc(S.reviewsCount)} ביקורות)` : ''}</li>`);
     b.push('<li>✂️ יחס אישי אחד על אחד</li>', '<li>⏱️ נכנסים בזמן</li>');
-    if (S.firstVisitPct) b.push(`<li>🎁 <b>${S.firstVisitPct}%</b> הנחה לתור ראשון</li>`);
+    if (S.firstVisitPct && !(getMe() || {}).count) b.push(`<li>🎁 <b>${S.firstVisitPct}%</b> הנחה לתור ראשון</li>`);
     $('#badges').innerHTML = b.join('');
     const n = nextSlot(30);
     if (n) { $('#nextSlotTxt').textContent = `אפשר לקבוע כבר ל${relDay(n.d)} ב-${n.t}`; $('#nextSlot').hidden = false; }
     const q = waLink('היי אליסף, יש לי שאלה 🙂');
     $('#heroWa').href = q; $('#dockWa').href = q;
+    renderMe();
+    $('#meCard').addEventListener('click', e => {
+      if (e.target.id === 'meAgain') { const m = getMe(); if (m && m.last) pickService(m.last, true); }
+      if (e.target.id === 'meOut') { setMe(null); renderMe(); fillIdentity(true); toast('נותקת מהמכשיר הזה'); }
+    });
     $('#dockWaze').href = wazeUrl || '#info';
     if (!wazeUrl) $('#dockWaze').removeAttribute('target');
   }
@@ -165,8 +195,18 @@
         [{ id: '', label: 'בלי הטבה' }, ...pk].map((x, i) => `<label class="chk"><input type="radio" name="perk" value="${x.id}" ${i === 0 ? 'checked' : ''}> <span>${esc(x.label)}</span>${x.pct ? `<span class="pr">${x.pct}% הנחה</span>` : ''}</label>`).join('');
     }
     $('#reassure').textContent = S.reassure || '';
-    try { const n = localStorage.getItem('ea_name'); if (n && !$('#fName').value) $('#fName').value = n; } catch (e) {}
+    $('#optInBox').hidden = !S.clientsEndpoint;
+    fillIdentity();
     renderSummary(); renderSendBtns();
+  }
+  /** לקוח מוכר רואה שורה אחת; אחרת שני שדות */
+  function fillIdentity(clear) {
+    const m = getMe();
+    if (clear) { $('#fName').value = ''; $('#fPhone').value = ''; }
+    if (m) { if (!$('#fName').value) $('#fName').value = m.name; if (!$('#fPhone').value) $('#fPhone').value = m.phone || ''; }
+    const known = !!(m && m.name && validPhone(m.phone || '') && !st.editId);
+    $('#known').hidden = !known; $('#idFields').hidden = known;
+    if (known) { $('#knownName').textContent = m.name; $('#knownPhone').textContent = fmtPhone(m.phone); }
   }
   function renderSendBtns() {
     const hasExt = !!S.bookingUrl;
@@ -192,12 +232,13 @@
     const s = svcById(st.svc), p = calcPrice();
     const [y, m, dd] = st.date.split('-').map(Number), d = new Date(y, m - 1, dd);
     const adds = $$('#addonBox input:checked').map(i => addons.find(x => x.id === i.value)?.name).filter(Boolean);
-    return { s, p, d, adds, name: $('#fName').value.trim(), note: $('#fNote').value.trim() };
+    return { s, p, d, adds, name: $('#fName').value.trim(), phone: fmtPhone($('#fPhone').value.trim()), note: $('#fNote').value.trim() };
   }
   function waMessage(x) {
     const L = [`היי אליסף 👋 אשמח לקבוע תור:`, ``,
       `✂️ ${x.s.name}${x.adds.length ? ' + ' + x.adds.join(', ') : ''}`,
       `📅 ${heDate(x.d)}`, `🕐 ${st.time}`, `👤 ${x.name}`];
+    if (x.phone) L.push(`📱 ${x.phone}`);
     if (x.p.perk) L.push(`⭐ ${x.p.perk.msg}`);
     if (x.note) L.push(`📝 ${x.note}`);
     L.push(``, `סה״כ לתשלום במספרה: ₪${x.p.total}` + (x.p.perk ? ` (כולל ${x.p.perk.pct}% הנחה)` : ''), `מחכה לאישור, תודה!`);
@@ -229,10 +270,22 @@
   function send(act) {
     refreshLinks();
     const x = details();
-    if (act === 'wa' && !x.name) {
-      $('#fName').setAttribute('aria-invalid', 'true'); $('#fNameErr').hidden = false; $('#fName').focus(); return false;
+    const badName = !x.name, badPhone = !validPhone(x.phone);
+    if (badName || badPhone) {
+      st.editId = true; fillIdentity();
+      $('#fName').toggleAttribute('aria-invalid', badName); $('#fNameErr').hidden = !badName;
+      $('#fPhone').toggleAttribute('aria-invalid', badPhone); $('#fPhoneErr').hidden = !badPhone;
+      (badName ? $('#fName') : $('#fPhone')).focus(); return false;
     }
-    try { if (x.name) localStorage.setItem('ea_name', x.name); } catch (e) {}
+    /* זכירה במכשיר + ספירה לכרטיסיית הנאמנות */
+    const prev = getMe() || {};
+    const same = normPhone(prev.phone || '') === normPhone(x.phone);
+    if ($('#fRemember').checked) setMe({ name: x.name, phone: normPhone(x.phone), last: x.s.id, count: (same ? prev.count || 0 : 0) + 1, since: prev.since || dkey(new Date()) });
+    else setMe(null);
+    st.editId = false; renderMe();
+    if (S.clientsEndpoint) { /* רשימת לקוחות לאליסף (Google Sheets) – לא חוסם את ההזמנה */
+      try { fetch(S.clientsEndpoint, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ name: x.name, phone: normPhone(x.phone), optIn: $('#fOptIn').checked, service: x.s.name, date: st.date, time: st.time, channel: act }) }); } catch (e) {}
+    }
     if (act === 'ext') { toast('פותח את היומן של אליסף…'); return true; }
     const url = waLink(waMessage(x));
     const c = calLinks(x);
@@ -250,6 +303,8 @@
     $('#bookForm').addEventListener('change', e => { if (e.target.matches('input[type=checkbox], input[type=radio]')) renderSummary(); refreshLinks(); });
     $('#bookForm').addEventListener('input', refreshLinks);
     $('#fName').addEventListener('input', () => { $('#fName').removeAttribute('aria-invalid'); $('#fNameErr').hidden = true; });
+    $('#fPhone').addEventListener('input', () => { $('#fPhone').removeAttribute('aria-invalid'); $('#fPhoneErr').hidden = true; });
+    $('#knownEdit').addEventListener('click', () => { st.editId = true; fillIdentity(); $('#fName').focus(); });
     /* Enter בטופס = לחיצה על כפתור הוואטסאפ */
     $('#bookForm').addEventListener('submit', e => { e.preventDefault(); const w = $('#sendBtns [data-act="wa"]'); if (w) w.click(); });
     $('#sendBtns').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !send(b.dataset.act)) e.preventDefault(); });
@@ -261,7 +316,7 @@
     });
     $('#again').addEventListener('click', () => {
       st.svc = null; st.time = null;
-      $('#bookForm').reset(); st.boxesFor = null; $('#fName').removeAttribute('aria-invalid'); $('#fNameErr').hidden = true;
+      $('#bookForm').reset(); st.boxesFor = null; st.editId = false; $$('#bookForm [aria-invalid]').forEach(i => i.removeAttribute('aria-invalid')); $('#fNameErr').hidden = $('#fPhoneErr').hidden = true;
       renderSvcPick(); go(1, true);
     });
     /* מקלדת: חיצים בתוך קבוצות הבחירה */

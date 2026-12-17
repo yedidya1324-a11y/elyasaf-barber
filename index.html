@@ -26,7 +26,7 @@
 <header class="top">
   <div class="wrap top-in">
     <a class="brand" href="#" aria-label="אליסף אמיר – לראש הדף">
-      <img src="media/logo.png" alt="" width="44" height="44">
+      <span class="logo-c"><img src="media/logo.png" alt="" width="44" height="44"></span>
       <span><b data-site="name">אליסף אמיר</b><small>BARBER SHOP</small></span>
     </a>
     <nav class="nav" aria-label="ניווט ראשי">
@@ -48,13 +48,14 @@
         <a class="btn btn-lg" href="#book" data-goto-book>קבע תור עכשיו</a>
         <a class="btn btn-ghost btn-lg" id="heroWa" href="#" target="_blank" rel="noopener">שאלה בוואטסאפ</a>
       </div>
+      <div class="me" id="meCard" hidden></div>
       <a class="next-slot" id="nextSlot" href="#book" hidden><span class="dot"></span><span id="nextSlotTxt"></span></a>
       <ul class="badges" id="badges"></ul>
     </div>
     <div class="hero-art" aria-hidden="true">
       <div class="glow"></div>
       <div class="pole"><i></i><b></b><i></i></div>
-      <img class="hero-logo" src="media/logo.png" alt="" width="420" height="420">
+      <div class="hero-logo"><img src="media/logo.png" alt="" width="420" height="420"></div>
     </div>
   </div>
   <div class="stripe" aria-hidden="true"></div>
@@ -64,7 +65,7 @@
 <section class="book" id="book" aria-labelledby="bookTitle">
   <div class="wrap">
     <div class="sec-head">
-      <p class="eyebrow">3 צעדים · בלי הרשמה</p>
+      <p class="eyebrow">3 צעדים · בלי סיסמה</p>
       <h2 id="bookTitle">קביעת תור</h2>
     </div>
 
@@ -95,9 +96,20 @@
         <div class="step-head"><button class="back" type="button" data-back="2">→ חזרה</button><h3>כמעט סיימנו</h3></div>
         <div class="summary" id="summary"></div>
         <form id="bookForm" novalidate>
-          <label for="fName">איך קוראים לך?</label>
-          <input id="fName" name="name" autocomplete="given-name" required placeholder="השם שלך" maxlength="40">
-          <p class="err" id="fNameErr" hidden>רק שם, כדי שאליסף יידע מי מגיע 🙂</p>
+          <!-- לקוח מוכר: שורה אחת במקום שני שדות -->
+          <div class="known" id="known" hidden><span>👋 <b id="knownName"></b> · <span dir="ltr" id="knownPhone"></span></span><button type="button" class="link" id="knownEdit">שינוי</button></div>
+          <div id="idFields">
+            <div class="two">
+              <div><label for="fName">איך קוראים לך?</label>
+              <input id="fName" name="name" autocomplete="given-name" required placeholder="השם שלך" maxlength="40"></div>
+              <div><label for="fPhone">מספר נייד</label>
+              <input id="fPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" required placeholder="050-1234567" maxlength="14"></div>
+            </div>
+            <p class="err" id="fNameErr" hidden>רק שם, כדי שאליסף יידע מי מגיע 🙂</p>
+            <p class="err" id="fPhoneErr" hidden>מספר נייד ישראלי, למשל 050-1234567</p>
+            <label class="chk"><input type="checkbox" id="fRemember" checked> <span>זכור אותי במכשיר הזה – בפעם הבאה בלי למלא כלום</span></label>
+            <label class="chk" id="optInBox" hidden><input type="checkbox" id="fOptIn"> <span>אשמח לקבל תזכורות והטבות בוואטסאפ</span></label>
+          </div>
           <div id="addonBox"></div>
           <div id="perkBox" role="radiogroup" aria-label="הטבה"></div>
           <label for="fNote">הערה <small>(לא חובה)</small></label>
@@ -149,7 +161,7 @@
           <li>לפני – שיער פרוע וזקן לא מסודר</li>
           <li>מכונה ודירוג הצדדים</li>
           <li>מספריים ועיצוב החלק העליון</li>
-          <li>קו זקן נקי בתער</li>
+          <li>עיצוב קווי הזקן</li>
           <li>התוצאה – פייד וזקן מסודר</li>
         </ol>
         <div class="sim-bar"><i id="simBar"></i></div>
@@ -202,7 +214,7 @@
     <ol class="expect">
       <li><b>1</b><div><strong>קובעים בוואטסאפ</strong><span>בוחרים שירות ושעה, ואליסף מאשר בהודעה.</span></div></li>
       <li><b>2</b><div><strong>דקה של התאמה</strong><span>מדברים על הסגנון, מבנה הראש והשגרה שלך.</span></div></li>
-      <li><b>3</b><div><strong>יוצא מסודר ומוכן</strong><span>גימור בתער וטיפ איך לסדר את השיער בבית.</span></div></li>
+      <li><b>3</b><div><strong>יוצא מסודר ומוכן</strong><span>גימור מדויק וטיפ איך לסדר את השיער בבית.</span></div></li>
     </ol>
   </div>
 </section>
