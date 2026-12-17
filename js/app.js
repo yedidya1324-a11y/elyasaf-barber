@@ -82,9 +82,9 @@
     if (!m) { box.hidden = true; return; }
     const last = m.last && svcById(m.last);
     const every = S.loyaltyEvery || 0, got = every ? (m.count || 0) % every : 0;
-    const stamps = every ? `<div class="stamps" aria-label="כרטיסיית נאמנות: ${got} מתוך ${every}">${Array.from({ length: every }, (_, i) => `<i class="${i < got ? 'on' : ''}"></i>`).join('')}</div><small>${got}/${every} בכרטיסייה – ה-${every} עלינו</small>` : '';
+    const stamps = every ? `<div class="stamps" aria-label="כרטיסיית נאמנות: ${got} מתוך ${every}">${Array.from({ length: every }, (_, i) => `<i class="${i < got ? 'on' : ''}"></i>`).join('')}</div><small>${got}/${every} בכרטיסייה – ה-${every} עלינו · ההטבה באישור אליסף במספרה</small>` : '';
     box.innerHTML = `<div class="me-top"><b>היי ${esc(m.name)} 👋</b><button type="button" class="link" id="meOut">לא אתה?</button></div>
-      ${last ? `<button type="button" class="btn btn-sm" id="meAgain">שוב ${esc(last.name)}? קבע בלחיצה</button>` : ''}${stamps}`;
+      ${last ? `<button type="button" class="btn btn-sm" id="meAgain">הרגיל שלך: ${esc(last.name)} · בחר שעה</button>` : ''}${stamps}`;
     box.hidden = false;
   }
 
@@ -196,6 +196,7 @@
     }
     $('#reassure').textContent = S.reassure || '';
     $('#optInBox').hidden = !S.clientsEndpoint;
+    $('#privacy').textContent = 'הפרטים משמשים לתיאום תורים בלבד ונשמרים במכשיר שלך' + (S.clientsEndpoint ? ' ואצל אליסף. להסרה – הודעה בוואטסאפ.' : '.');
     fillIdentity();
     renderSummary(); renderSendBtns();
   }
@@ -280,7 +281,8 @@
     /* זכירה במכשיר + ספירה לכרטיסיית הנאמנות */
     const prev = getMe() || {};
     const same = normPhone(prev.phone || '') === normPhone(x.phone);
-    if ($('#fRemember').checked) setMe({ name: x.name, phone: normPhone(x.phone), last: x.s.id, count: (same ? prev.count || 0 : 0) + 1, since: prev.since || dkey(new Date()) });
+    const base = same ? prev.count || 0 : 0, dup = same && prev.lastDate === st.date; /* לא סופרים פעמיים את אותו יום */
+    if ($('#fRemember').checked) setMe({ name: x.name, phone: normPhone(x.phone), last: x.s.id, lastDate: st.date, count: dup ? base : base + 1, since: (same && prev.since) || dkey(new Date()) });
     else setMe(null);
     st.editId = false; renderMe();
     if (S.clientsEndpoint) { /* רשימת לקוחות לאליסף (Google Sheets) – לא חוסם את ההזמנה */

@@ -27,23 +27,31 @@
   - כרטיסיית נאמנות
 - בשלב האישור מוצגת רק שורה אחת עם השם והנייד, וכפתור "שינוי".
 - הפרטים נשמרים **רק במכשיר של הלקוח**, בלי סיסמה ובלי SMS. לחיצה על "לא אתה?" מנתקת.
-- הכרטיסייה סופרת בקשות תור שנשלחו מהמכשיר. ההטבה עצמה ניתנת לפי שיקול דעתו של אליסף.
+- הכרטיסייה סופרת בקשות תור שנשלחו מהמכשיר, לכל היותר אחת ליום. ההטבה עצמה ניתנת לפי אישור של אליסף.
+- **מגבלה:** אם הלקוח מחליף מכשיר או דפדפן, או לא נכנס לאתר זמן רב באייפון (Safari מוחק נתוני אתרים אחרי כשבוע בלי ביקור), צריך להזין שוב שם ונייד. כדי לשמור כרטיסייה אמינה בין מכשירים צריך שרת (למשל Supabase). זה שלב הבא אפשרי.
 
 ### רשימת לקוחות לאליסף ב-Google Sheets (לא חובה)
 1. פותחים Google Sheet חדש ונותנים ללשונית את השם `לקוחות`.
 2. נכנסים ל-Extensions ← Apps Script ומדביקים:
    ```js
+   // שורה אחת לכל לקוח (לפי נייד): עדכון אם קיים, הוספה אם חדש
    function doPost(e) {
      const d = JSON.parse(e.postData.contents);
-     SpreadsheetApp.getActive().getSheetByName('לקוחות').appendRow([
-       new Date(), d.name, "'" + d.phone, d.optIn ? 'כן' : 'לא', d.service, d.date, d.time, d.channel
-     ]);
+     const phone = String(d.phone || '').replace(/\D/g, '');
+     if (!/^05\d{8}$/.test(phone) || !d.name) return ContentService.createTextOutput('bad');
+     const sh = SpreadsheetApp.getActive().getSheetByName('לקוחות');
+     if (sh.getLastRow() === 0) sh.appendRow(['נייד', 'שם', 'הסכמה לדיוור', 'שירות אחרון', 'תאריך', 'שעה', 'בקשות', 'עודכן', 'ביקורים מאושרים (ידני)']);
+     const ids = sh.getRange(1, 1, sh.getLastRow(), 1).getValues().map(r => String(r[0]).replace(/\D/g, ''));
+     const i = ids.indexOf(phone.replace(/^0/, '')) + 1 || ids.indexOf(phone) + 1;
+     const row = ["'" + phone, d.name, d.optIn ? 'כן' : 'לא', d.service, d.date, d.time];
+     if (i) { sh.getRange(i, 1, 1, 6).setValues([row]); const c = sh.getRange(i, 7); c.setValue((+c.getValue() || 0) + 1); sh.getRange(i, 8).setValue(new Date()); }
+     else sh.appendRow(row.concat([1, new Date(), 0]));
      return ContentService.createTextOutput('ok');
    }
    ```
 3. Deploy ← New deployment ← Web app. בהגדרות: Execute as **Me**, Who has access **Anyone**.
 4. מעתיקים את הכתובת שמתקבלת אל `clientsEndpoint` בקובץ `js/config.js`.
-5. מעכשיו כל בקשת תור נרשמת כשורה בגיליון. באתר מופיעה גם תיבת הסכמה (לא מסומנת מראש) לקבלת תזכורות והטבות. **שולחים הודעות שיווק רק למי שסימן "כן"** (חוק התקשורת – "חוק הספאם").
+5. מעכשיו כל לקוח מופיע בשורה אחת בגיליון, שמתעדכנת בכל בקשה. בעמודה האחרונה אליסף רושם ידנית ביקורים שהתקיימו, וזה הבסיס האמין לכרטיסייה. באתר מופיעה גם תיבת הסכמה (לא מסומנת מראש) לקבלת תזכורות והטבות. **שולחים הודעות שיווק רק למי שסימן "כן"** (חוק התקשורת – "חוק הספאם").
 
 ## מבנה
 ```

@@ -102,13 +102,14 @@
             <div class="two">
               <div><label for="fName">איך קוראים לך?</label>
               <input id="fName" name="name" autocomplete="given-name" required placeholder="השם שלך" maxlength="40"></div>
-              <div><label for="fPhone">מספר נייד</label>
+              <div><label for="fPhone">מספר נייד <small>(לזיהוי מהיר בפעם הבאה)</small></label>
               <input id="fPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" required placeholder="050-1234567" maxlength="14"></div>
             </div>
             <p class="err" id="fNameErr" hidden>רק שם, כדי שאליסף יידע מי מגיע 🙂</p>
             <p class="err" id="fPhoneErr" hidden>מספר נייד ישראלי, למשל 050-1234567</p>
             <label class="chk"><input type="checkbox" id="fRemember" checked> <span>זכור אותי במכשיר הזה – בפעם הבאה בלי למלא כלום</span></label>
             <label class="chk" id="optInBox" hidden><input type="checkbox" id="fOptIn"> <span>אשמח לקבל תזכורות והטבות בוואטסאפ</span></label>
+            <p class="hint" id="privacy"></p>
           </div>
           <div id="addonBox"></div>
           <div id="perkBox" role="radiogroup" aria-label="הטבה"></div>
