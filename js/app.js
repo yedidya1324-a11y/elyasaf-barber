@@ -170,12 +170,21 @@
   }
   function renderSendBtns() {
     const hasExt = !!S.bookingUrl;
-    const wa = `<button type="submit" class="btn btn-lg ${hasExt && S.primary === 'external' ? 'btn-ghost' : 'btn-wa'}" data-act="wa">שליחת בקשה בוואטסאפ</button>`;
-    const ext = hasExt ? `<button type="button" class="btn btn-lg ${S.primary === 'external' ? '' : 'btn-ghost'}" data-act="ext">קביעה ישירה ביומן</button>` : '';
+    /* קישורים אמיתיים (ולא window.open) – עובדים גם בדפדפנים חוסמי חלונות */
+    const wa = `<a href="#" target="_blank" rel="noopener" class="btn btn-lg ${hasExt && S.primary === 'external' ? 'btn-ghost' : 'btn-wa'}" data-act="wa">שליחת בקשה בוואטסאפ</a>`;
+    const ext = hasExt ? `<a href="#" target="_blank" rel="noopener" class="btn btn-lg ${S.primary === 'external' ? '' : 'btn-ghost'}" data-act="ext">קביעה ישירה ביומן</a>` : '';
     $('#sendBtns').innerHTML = hasExt && S.primary === 'external' ? ext + wa : wa + ext;
     $('#sendHint').textContent = hasExt
       ? 'ביומן – התור נקבע מיד. בוואטסאפ – ההודעה מוכנה, רק ללחוץ שלח.'
       : 'ההודעה תיפתח בוואטסאפ עם כל הפרטים – רק ללחוץ שלח, ואליסף יאשר.';
+    refreshLinks();
+  }
+  /** מעדכן את כתובות הכפתורים בכל שינוי בטופס */
+  function refreshLinks() {
+    if (!st.svc || !st.date || !st.time) return;
+    const x = details(), w = $('#sendBtns [data-act="wa"]'), e = $('#sendBtns [data-act="ext"]');
+    if (w) w.href = waLink(waMessage(x));
+    if (e) e.href = extUrl(x);
   }
 
   /* ---------- בניית ההודעה והקישורים ---------- */
@@ -216,21 +225,21 @@
       + '&details=' + enc(desc) + '&location=' + enc(loc);
     return { blob, g };
   }
-  function openUrl(u) { const w = window.open(u, '_blank', 'noopener'); if (!w) location.href = u; }
-
+  /* נקרא בלחיצה על כפתור; מחזיר false כדי לעצור את המעבר (חסר שם) */
   function send(act) {
+    refreshLinks();
     const x = details();
     if (act === 'wa' && !x.name) {
-      $('#fName').setAttribute('aria-invalid', 'true'); $('#fNameErr').hidden = false; $('#fName').focus(); return;
+      $('#fName').setAttribute('aria-invalid', 'true'); $('#fNameErr').hidden = false; $('#fName').focus(); return false;
     }
     try { if (x.name) localStorage.setItem('ea_name', x.name); } catch (e) {}
-    if (act === 'ext') { openUrl(extUrl(x)); toast('פותח את היומן של אליסף…'); return; }
+    if (act === 'ext') { toast('פותח את היומן של אליסף…'); return true; }
     const url = waLink(waMessage(x));
-    openUrl(url);
     const c = calLinks(x);
     $('#icsBtn').href = c.blob; $('#gcalBtn').href = c.g; $('#resendWa').href = url; st.msg = waMessage(x);
     $('#doneTxt').textContent = `ההודעה על ${x.s.name}, ${relDay(x.d)} (${heDate(x.d)}) ב-${st.time} מוכנה בוואטסאפ. התור נקבע סופית אחרי שאליסף מאשר לך בהודעה.`;
-    go(4, true);
+    setTimeout(() => go(4, true), 50);
+    return true;
   }
 
   function bindWizard() {
@@ -238,10 +247,12 @@
     $('#days').addEventListener('click', e => { const b = e.target.closest('.day'); if (!b || b.disabled) return; st.date = b.dataset.k; st.time = null; $$('.day').forEach(x => x.setAttribute('aria-checked', x === b)); renderSlots(); });
     $('#slots').addEventListener('click', e => { const b = e.target.closest('.slot'); if (!b) return; st.time = b.dataset.t; $$('.slot').forEach(x => x.setAttribute('aria-checked', x === b)); setTimeout(() => go(3, true), reduce ? 0 : 160); });
     $$('[data-back]').forEach(b => b.addEventListener('click', () => go(+b.dataset.back, true)));
-    $('#bookForm').addEventListener('change', e => { if (e.target.matches('input[type=checkbox], input[type=radio]')) renderSummary(); });
+    $('#bookForm').addEventListener('change', e => { if (e.target.matches('input[type=checkbox], input[type=radio]')) renderSummary(); refreshLinks(); });
+    $('#bookForm').addEventListener('input', refreshLinks);
     $('#fName').addEventListener('input', () => { $('#fName').removeAttribute('aria-invalid'); $('#fNameErr').hidden = true; });
-    $('#bookForm').addEventListener('submit', e => { e.preventDefault(); send('wa'); });
-    $('#sendBtns').addEventListener('click', e => { const b = e.target.closest('[data-act="ext"]'); if (b) send('ext'); });
+    /* Enter בטופס = לחיצה על כפתור הוואטסאפ */
+    $('#bookForm').addEventListener('submit', e => { e.preventDefault(); const w = $('#sendBtns [data-act="wa"]'); if (w) w.click(); });
+    $('#sendBtns').addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !send(b.dataset.act)) e.preventDefault(); });
     $('#editBack').addEventListener('click', () => go(3, true));
     $('#copyMsg').addEventListener('click', () => {
       const ok = () => toast('ההודעה הועתקה – הדבק ושלח לאליסף');
