@@ -96,7 +96,7 @@
   /* =========================================================
      מצב הדגמה – localStorage עם 3 חודשי נתונים
      ========================================================= */
-  const DB_KEY = 'ea_demo_v3', AUTH_KEY = 'ea_demo_admin';
+  const DB_KEY = 'ea_demo_v4', AUTH_KEY = 'ea_demo_admin';
   let mem = null;
   const listeners = new Set();
   function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }

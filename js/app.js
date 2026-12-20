@@ -89,26 +89,28 @@
   const fmtPhone = v => { const d = normPhone(v); return d.length === 10 ? d.slice(0, 3) + '-' + d.slice(3) : v; };
   function renderMe() {
     const m = getMe(), box = $('#meCard');
-    $('#heroPerk').hidden = !S.firstVisitPct || isReturning(); /* לקוח חוזר לא רואה הטבת ביקור ראשון */
     if (!m) { box.hidden = true; return; }
     const last = m.last && svcById(m.last);
     const every = S.loyaltyEvery || 0, got = every ? (m.count || 0) % every : 0;
-    const stamps = every ? `<div class="stamps" aria-label="כרטיסיית נאמנות: ${got} מתוך ${every}">${Array.from({ length: every }, (_, i) => `<i class="${i < got ? 'on' : ''}"></i>`).join('')}</div><small>${got} מתוך ${every} בכרטיסייה. התספורת ה-${every} חינם, באישור אליסף.</small>` : '';
+    const stamps = every ? `<div class="stamps" aria-label="כרטיסיית נאמנות: ${got} מתוך ${every}">${Array.from({ length: every }, (_, i) => `<i class="${i < got ? 'on' : ''}"></i>`).join('')}</div><small>${got}/${every} בכרטיסייה – ה-${every} עלינו · ההטבה באישור אליסף במספרה</small>` : '';
     const up = myBookings().sort((a, b) => a.start < b.start ? -1 : 1)[0];
-    const upTxt = up ? (() => { const d = new Date(up.start); return `<div class="me-next"><span>התור הבא: <b>${esc(relDay(new Date(d.getFullYear(), d.getMonth(), d.getDate())))} ב-${hhmm(d.getHours() * 60 + d.getMinutes())}</b>, ${esc(up.svc)}</span><button type="button" class="link" id="meCancel" data-id="${esc(up.id)}">ביטול</button></div>`; })() : '';
+    const upTxt = up ? (() => { const d = new Date(up.start); return `<div class="me-next"><span>התור הבא: <b>${esc(relDay(new Date(d.getFullYear(), d.getMonth(), d.getDate())))} ב-${hhmm(d.getHours() * 60 + d.getMinutes())}</b> · ${esc(up.svc)}</span><button type="button" class="link" id="meCancel" data-id="${esc(up.id)}">ביטול</button></div>`; })() : '';
     /* יום הולדת בעוד 0–2 ימים (או עד 3 ימים אחרי) → באנר ברכה עם ההטבה */
     const bd = m.birthday && S.birthdayPct && !myBookings().some(b => b.perk === 'bday') ? REPO.util.bdayDiff(new Date(), m.birthday) : 999;
-    const bdTxt = bd <= 3 ? `<div class="me-bday">מזל טוב${bd === 0 ? ' – היום יום ההולדת שלך' : ''}! מחכה לך הטבה של ${S.birthdayPct}% על תספורת. בחר "יום הולדת" בהטבות כשאתה קובע.</div>` : '';
-    box.innerHTML = `<div class="me-top"><b>שלום, ${esc(m.name)}</b><button type="button" class="link" id="meOut">לא אתה?</button></div>${bdTxt}${upTxt}
-      ${last ? `<button type="button" class="btn btn-sm" id="meAgain">שוב ${esc(last.name)}</button>` : ''}${stamps}`;
+    const bdTxt = bd <= 3 ? `<div class="me-bday">🎉 מזל טוב${bd === 0 ? ' – היום יום ההולדת שלך' : ''}! מחכה לך הטבה של ${S.birthdayPct}% על תספורת. בחר "יום הולדת" בהטבות כשאתה קובע.</div>` : '';
+    box.innerHTML = `<div class="me-top"><b>היי ${esc(m.name)} 👋</b><button type="button" class="link" id="meOut">לא אתה?</button></div>${bdTxt}${upTxt}
+      ${last ? `<button type="button" class="btn btn-sm" id="meAgain">הרגיל שלך: ${esc(last.name)} · בחר שעה</button>` : ''}${stamps}`;
     box.hidden = false;
   }
 
   /* ===================== HERO ===================== */
   function renderHero() {
-    $('#heroSub').textContent = (S.tagline || 'מספרה לגברים') + (S.city ? ' ב' + S.city : '');
-    $('#heroPerk').textContent = `בביקור הראשון ${S.firstVisitPct}% הנחה.`;
-    $('#quick').addEventListener('click', e => { const b = e.target.closest('button'); if (b) quickPick(b.dataset.k, b.dataset.t); });
+    $('#heroEyebrow').textContent = (S.tagline || 'מספרה לגברים') + (S.city ? ' · ' + S.city : '');
+    const b = [];
+    if (S.rating) b.push(`<li><b>★ ${esc(S.rating)}</b> בגוגל${S.reviewsCount ? ` (${esc(S.reviewsCount)} ביקורות)` : ''}</li>`);
+    b.push('<li>יחס אישי אחד על אחד</li>', '<li>נכנסים בזמן</li>');
+    if (S.firstVisitPct && !(getMe() || {}).count) b.push(`<li><b>${S.firstVisitPct}%</b> הנחה לתור ראשון</li>`);
+    $('#badges').innerHTML = b.join('');
     renderNext();
     const q = waLink('היי אליסף, יש לי שאלה 🙂');
     $('#heroWa').href = q; $('#dockWa').href = q;
@@ -124,19 +126,11 @@
     $('#dockPrices').hidden = hasWa && !!wazeUrl;
   }
 
-  /** השעות הפנויות הקרובות, ישר במסך הפתיחה */
-  const quickSvc = () => services.find(s => s.popular) || services[0];
   function renderNext() {
-    const s = quickSvc(), n = s && nextSlot(durOf(s));
-    $('#quickBox').hidden = !n;
-    if (!n) return;
-    const all = slotsFor(n.d, durOf(s)), k = dkey(n.d);
-    /* עד 4 שעות, מפוזרות לאורך היום */
-    const pick = all.length <= 4 ? all : [0, 1, 2, 3].map(i => all[Math.round(i * (all.length - 1) / 3)]);
-    $('#quickTitle').textContent = `${relDay(n.d)} פנוי ל${s.name}:`;
-    $('#quick').innerHTML = pick.map(t => `<button type="button" data-k="${k}" data-t="${t}">${t}</button>`).join('');
+    const n = nextSlot(30);
+    $('#nextSlot').hidden = !n;
+    if (n) $('#nextSlotTxt').textContent = `התור הפנוי הבא: ${relDay(n.d)} ב-${n.t}`;
   }
-  function quickPick(k, t) { st.svc = quickSvc().id; st.date = k; st.time = t; renderSvcPick(); go(3, true); }
 
   /* ===================== אשף ההזמנה ===================== */
   function go(n, scroll) {
@@ -152,9 +146,9 @@
   function renderSvcPick() {
     $('#svcPick').innerHTML = services.map(s => `
       <button type="button" class="svc" role="radio" aria-checked="${st.svc === s.id}" data-id="${esc(s.id)}">
-        <span><strong>${esc(s.name)}${s.popular ? '<span class="tag">הכי מבוקש</span>' : ''}</strong>
-        <small>${s.dur} דקות</small></span>
-        <span class="pr">${s.price} ₪</span>
+        <span><strong>${esc(s.name)}${s.popular ? '<span class="tag">הכי מבוקש</span>' : ''}${s.deal ? '<span class="tag">מבצע</span>' : ''}</strong>
+        <small>${s.dur} דק׳</small></span>
+        <span class="pr">₪${s.price}</span>
       </button>`).join('');
   }
   function pickService(id, scroll) {
@@ -218,17 +212,17 @@
     const s = svcById(st.svc), p = calcPrice();
     const [y, m, dd] = st.date.split('-').map(Number), d = new Date(y, m - 1, dd);
     $('#summary').innerHTML = `
-      <div><span>שירות</span><b>${esc(s.name)}, ${s.dur} דקות</b></div>
+      <div><span>שירות</span><b>${esc(s.name)} · ${s.dur} דק׳</b></div>
       <div><span>מתי</span><b>${esc(heDate(d))}, ${st.time}</b></div>
-      ${p.add ? `<div><span>תוספות</span><b>${p.add} ₪</b></div>` : ''}
-      ${p.disc ? `<div><span>הנחה (${p.perk.pct}%)</span><b style="color:var(--ok)">${p.disc} ₪ פחות</b></div>` : ''}
-      <div class="total"><span>לתשלום במספרה</span><b>${p.total} ₪</b></div>`;
+      ${p.add ? `<div><span>תוספות</span><b>₪${p.add}</b></div>` : ''}
+      ${p.disc ? `<div><span>הנחה (${p.perk.pct}%)</span><b style="color:var(--ok)">−₪${p.disc}</b></div>` : ''}
+      <div class="total"><span>לתשלום במספרה</span><b>₪${p.total}</b></div>`;
   }
   function renderConfirm() {
     const s = svcById(st.svc);
     if (st.boxesFor !== st.svc) { /* לא מאפסים בחירות כשחוזרים לעריכה */
       st.boxesFor = st.svc;
-      $('#addonBox').innerHTML = addons.map(a => `<label class="chk"><input type="checkbox" value="${esc(a.id)}"> <span>${esc(a.name)}</span><span class="pr">${a.price} ₪</span></label>`).join('');
+      $('#addonBox').innerHTML = addons.map(a => `<label class="chk"><input type="checkbox" value="${esc(a.id)}"> <span>${esc(a.name)}</span><span class="pr">+₪${a.price}</span></label>`).join('');
       const pk = PERKS();
       $('#perkBox').innerHTML = s.deal || !pk.length ? '' :
         [{ id: '', label: 'בלי הטבה' }, ...pk].map((x, i) => `<label class="chk"><input type="radio" name="perk" value="${x.id}" ${i === 0 ? 'checked' : ''}> <span>${esc(x.label)}</span>${x.pct ? `<span class="pr">${x.pct}% הנחה</span>` : ''}</label>`).join('');
@@ -256,7 +250,7 @@
   }
   function renderSendBtns() {
     $('#sendBtns').innerHTML = '<button type="submit" class="btn btn-lg" id="bookBtn">קבע את התור</button>';
-    $('#sendHint').className = 'hint'; $('#sendHint').textContent = 'התור נשמר מיד, בלי לחכות לאישור.';
+    $('#sendHint').className = 'hint'; $('#sendHint').textContent = 'התור נשמר מיד – בלי לחכות לאישור.';
   }
 
   /* ---------- בניית ההודעה והקישורים ---------- */
@@ -270,7 +264,7 @@
   function calLinks(x) {
     const end = hhmm(mins(st.time) + x.s.dur);
     const title = `תספורת אצל ${S.name}`, loc = S.address || '';
-    const desc = `${x.s.name}${x.adds.length ? ' + ' + x.adds.join(', ') : ''}, ${x.p.total} ₪${hasWa ? '\nשאלות: ' + waLink('') : ''}`;
+    const desc = `${x.s.name}${x.adds.length ? ' + ' + x.adds.join(', ') : ''} · ₪${x.p.total}${hasWa ? '\nשאלות: ' + waLink('') : ''}`;
     const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//eliasaf-amir//booking//HE', 'CALSCALE:GREGORIAN', 'BEGIN:VEVENT',
       'UID:' + Date.now() + '@eliasaf-amir', 'DTSTAMP:' + new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z',
       'DTSTART:' + stamp(x.d, st.time), 'DTEND:' + stamp(x.d, end),
@@ -289,12 +283,12 @@
   function setMyBookings(list) { try { localStorage.setItem(BK_KEY, JSON.stringify(list)); } catch (e) {} }
 
   const FAIL = {
-    taken: 'מישהו תפס את השעה הזו ממש עכשיו. בחר שעה אחרת.',
+    taken: 'אופס – מישהו תפס את השעה הזו ממש עכשיו. בחר שעה אחרת 🙏',
     limit: `יש לך כבר 2 תורים עתידיים. לשינוי – ${toElisaf}.`,
     blocked: `לקביעת תור ${toElisaf}.`,
     bad: 'משהו בפרטים לא תקין – בדוק שם ומספר נייד.',
     net: 'בעיית תקשורת – בדוק חיבור ונסה שוב.',
-    perk_first: 'הטבת "פעם ראשונה" היא רק לביקור הראשון. בחר "בלי הטבה" וקבע שוב.',
+    perk_first: 'הטבת "פעם ראשונה" היא רק לביקור הראשון. בחר "בלי הטבה" וקבע שוב 🙂',
     perk_bday: 'הטבת יום הולדת ניתנת פעם בשנה, עד 3 ימים מיום ההולדת שנשמר.'
   };
   const mark = (sel, bad) => bad ? $(sel).setAttribute('aria-invalid', 'true') : $(sel).removeAttribute('aria-invalid');
@@ -341,7 +335,7 @@
     $('#icsBtn').href = c.blob; $('#gcalBtn').href = c.g;
     $('#cancelHrs').textContent = S.cancelHours ?? 3;
     $('#askWa').href = waLink(`היי אליסף, לגבי התור שלי ב${heDate(x.d)} ב-${st.time}`);
-    $('#doneTxt').textContent = `${x.s.name}, ${heDate(x.d)} בשעה ${st.time}. לתשלום במספרה: ${x.p.total} ₪.`;
+    $('#doneTxt').textContent = `${x.s.name} · ${relDay(x.d)} (${heDate(x.d)}) ב-${st.time} · לתשלום במספרה ₪${x.p.total}.`;
     renderMe(); renderNext();
     go(4, true);
   }
@@ -385,12 +379,18 @@
 
   /* ===================== מחירון ===================== */
   function renderPrices(again) {
+    const rv = again ? 'reveal in' : 'reveal';
     $('#priceGrid').innerHTML = services.map(s => `
-      <button type="button" class="prow" data-svc="${esc(s.id)}"><b>${esc(s.name)}</b><span class="pr">${s.price} ₪</span><span>${esc(s.desc || '')} ${s.dur}&nbsp;דקות.</span></button>`).join('');
+      <article class="pcard${s.popular ? ' pop' : ''} ${rv}">
+        <header><h3>${esc(s.name)}${s.popular ? '<span class="tag">הכי מבוקש</span>' : ''}${s.deal ? '<span class="tag">מבצע</span>' : ''}</h3><span class="pr"><small>₪</small>${s.price}</span></header>
+        <p>${esc(s.desc || '')}</p>
+        <span class="dur">⏱ ${s.dur} דקות</span>
+        <button type="button" class="btn btn-ghost" data-svc="${esc(s.id)}">בחר שירות זה</button>
+      </article>`).join('');
     const perks = [];
-    if (S.firstVisitPct) perks.push(`<li><b>${S.firstVisitPct}% הנחה</b> בביקור הראשון</li>`);
-    if (S.birthdayPct) perks.push(`<li><b>${S.birthdayPct}% הנחה</b> סביב יום ההולדת, עד 3 ימים לפני או אחרי</li>`);
-    if (S.loyaltyEvery) perks.push(`<li><b>התספורת ה-${S.loyaltyEvery} חינם</b> בכרטיסיית הנאמנות</li>`);
+    if (S.firstVisitPct) perks.push(`<div class="perk ${rv}"><strong>${S.firstVisitPct}%</strong><span>הנחה בביקור הראשון – מסמנים בטופס ההזמנה.</span></div>`);
+    if (S.birthdayPct) perks.push(`<div class="perk ${rv}"><strong>${S.birthdayPct}%</strong><span>הנחה סביב יום ההולדת – עד 3 ימים לפני או אחרי.</span></div>`);
+    if (S.loyaltyEvery) perks.push(`<div class="perk ${rv}"><strong>1/${S.loyaltyEvery}</strong><span>כרטיסיית נאמנות – כל תספורת ${S.loyaltyEvery} עלינו.</span></div>`);
     $('#perks').innerHTML = perks.join('');
     if (!again) $('#priceGrid').addEventListener('click', e => { const b = e.target.closest('[data-svc]'); if (b) pickService(b.dataset.svc, true); });
   }
@@ -401,7 +401,7 @@
     $('#reels').innerHTML = R.map(i => `<figure><video muted loop playsinline preload="none" data-poster="media/r${i}.jpg" ${reduce ? 'controls' : ''} aria-label="סרטון עבודה ${i}"><source src="media/r${i}.mp4" type="video/mp4"></video></figure>`).join('');
     const P = [['w1', 'פייד גבוה + טופ מתולתל'], ['w2', 'דירוג עם זקן מעוצב'], ['w3', 'טקסטורה עם פייד'], ['w4', 'פוני עם פייד חד'], ['w5', 'קרופ עם סקין פייד']];
     $('#photos').innerHTML = P.map(([f, c]) => `<figure><img src="media/${f}.jpg" alt="${c}" loading="lazy" width="720" height="900"><figcaption>${c}</figcaption></figure>`).join('');
-    if (S.instagram) $('#instaMore').innerHTML = `<a class="btn btn-ghost" href="https://instagram.com/${esc(S.instagram)}" target="_blank" rel="noopener">עוד באינסטגרם,&nbsp;<span dir="ltr">@${esc(S.instagram)}</span></a>`;
+    if (S.instagram) $('#instaMore').innerHTML = `<a class="btn btn-ghost" href="https://instagram.com/${esc(S.instagram)}" target="_blank" rel="noopener">עוד עבודות באינסטגרם <span dir="ltr">@${esc(S.instagram)}</span></a>`;
     /* תמונות הפתיחה של הסרטונים נטענות רק כשמתקרבים אליהן */
     const setPoster = v => { v.poster = v.dataset.poster; };
     if (!('IntersectionObserver' in window)) { $$('#reels video').forEach(setPoster); return; }
@@ -420,9 +420,8 @@
     const list = S.reviews || [];
     /* ביקורות לדוגמה לא מוצגות ללקוחות */
     if (!list.length || S.reviewsAreSamples) { $('#reviews').hidden = $('#navRev').hidden = true; return; }
-    $('#revGrid').innerHTML = list.map(r => `<figure class="rev"><blockquote>${esc(r.text)}</blockquote><figcaption>${esc(r.name)}</figcaption></figure>`).join('');
-    $('#reviews').hidden = false;
-    if (S.googleReviewsUrl) $('#revMore').innerHTML = `<a href="${esc(S.googleReviewsUrl)}" target="_blank" rel="noopener">כל הביקורות בגוגל</a>`;
+    $('#revGrid').innerHTML = list.map(r => `<figure class="rev reveal"><div class="stars" aria-label="5 כוכבים">★★★★★</div><blockquote>${esc(r.text)}</blockquote><figcaption>— ${esc(r.name)}</figcaption></figure>`).join('');
+    if (S.googleReviewsUrl) $('#revNote').insertAdjacentHTML('afterend', `<p><a class="btn btn-ghost" href="${esc(S.googleReviewsUrl)}" target="_blank" rel="noopener">לכל הביקורות בגוגל</a></p>`);
   }
 
   /* ===================== מיקום ושעות ===================== */
@@ -431,11 +430,11 @@
     const now = new Date(), t = now.getHours() * 60 + now.getMinutes(), h = hoursOf(now);
     if (h) {
       const o = mins(h.open), c = mins(h.close), inBreak = h.break && t >= mins(h.break[0]) && t < mins(h.break[1]);
-      if (t >= o && t < c && !inBreak) return { open: true, txt: 'פתוח עכשיו עד ' + (h.break && t < mins(h.break[0]) ? h.break[0] : h.close) };
-      if (inBreak) return { open: false, txt: 'בהפסקה, חוזר ב-' + h.break[1] };
-      if (t < o) return { open: false, txt: 'סגור, נפתח היום ב-' + h.open };
+      if (t >= o && t < c && !inBreak) return { open: true, txt: 'פתוח עכשיו · עד ' + (h.break && t < mins(h.break[0]) ? h.break[0] : h.close) };
+      if (inBreak) return { open: false, txt: 'בהפסקה · חוזר ב-' + h.break[1] };
+      if (t < o) return { open: false, txt: 'סגור · נפתח היום ב-' + h.open };
     }
-    for (let i = 1; i <= 7; i++) { const d = addDays(today0(), i), hh = hoursOf(d); if (hh) return { open: false, txt: `סגור, נפתח ${i === 1 ? 'מחר' : 'ביום ' + DAY_FULL[d.getDay()]} ב-${hh.open}` }; }
+    for (let i = 1; i <= 7; i++) { const d = addDays(today0(), i), hh = hoursOf(d); if (hh) return { open: false, txt: `סגור · נפתח ${i === 1 ? 'מחר' : 'ביום ' + DAY_FULL[d.getDay()]} ב-${hh.open}` }; }
     return { open: false, txt: 'סגור' };
   }
   function renderInfo() {
@@ -450,10 +449,11 @@
     renderFaq();
     if (hasPhone) { $('#callLink').href = telHref; $('#callLink').textContent = S.phone; }
     $('#askWa').hidden = !hasWa; $('#askLine').hidden = !hasWa && !hasPhone;
+    $('#year').textContent = new Date().getFullYear();
     const fl = [];
     if (S.instagram) fl.push(`<a href="https://instagram.com/${esc(S.instagram)}" target="_blank" rel="noopener">אינסטגרם</a>`);
     if (hasPhone) fl.push(`<a href="${telHref}">${esc(S.phone)}</a>`);
-    $('#footLinks').innerHTML = fl.map(x => x + '<br>').join('');
+    $('#footLinks').innerHTML = fl.map(x => ' · ' + x).join('');
   }
   function renderFaq() { $('#faq').innerHTML = (S.faq || []).map(f => `<details><summary>${esc(f.q)}</summary><p>${esc(cancelTxt(f.a))}</p></details>`).join(''); }
 
@@ -465,8 +465,6 @@
 
   /* ===================== הדמיית גלילה ===================== */
   function initSim() {
-    if (!S.showSim) return; /* כבוי ב-config.js */
-    $('#sim').hidden = false;
     const track = $('.sim-track'), cv = $('#simCv'), cx = cv.getContext('2d'), bar = $('#simBar'), steps = $$('#simSteps li');
     let frames = [], cur = 0, target = 0, raf = 0, loaded = false;
     function size() { const r = cv.getBoundingClientRect(), d = Math.min(2, devicePixelRatio || 1); cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); }
@@ -492,10 +490,13 @@
   }
 
   /* ===================== פס תחתון + חשיפה ===================== */
-  function initDock() {
-    if (!('IntersectionObserver' in window)) return;
+  function initDockAndReveal() {
+    if (!('IntersectionObserver' in window)) { $$('.reveal').forEach(e => e.classList.add('in')); return; }
     const dock = $('#dock');
     new IntersectionObserver(es => es.forEach(e => dock.classList.toggle('hide', e.isIntersecting)), { threshold: 0.25 }).observe($('#wizard'));
+    $$('.sec-head, .card, .expect li, .about-in > div').forEach(e => e.classList.add('reveal'));
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+    $$('.reveal').forEach(e => io.observe(e));
   }
 
   /* ===================== SEO: נתונים מובנים ===================== */
@@ -510,7 +511,7 @@
   }
 
   /* ===================== אתחול ===================== */
-  renderHero(); renderSvcPick(); bindWizard(); renderPrices(); renderWorks(); renderReviews(); renderInfo(); initSim(); initDock(); jsonLd();
+  renderHero(); renderSvcPick(); bindWizard(); renderPrices(); renderWorks(); renderReviews(); renderInfo(); initSim(); initDockAndReveal(); jsonLd();
   /* טעינת התורים האמיתיים ועדכון כל מה שתלוי בהם */
   const afterLoad = first => {
     renderSvcPick(); renderNext(); renderHoursOnly();
