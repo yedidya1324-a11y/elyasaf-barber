@@ -383,9 +383,9 @@
 
   /* ================= עוד ================= */
   function vMore() {
-    const tabs = [['occ', 'תפוסה'], ['inv', 'מלאי'], ['set', 'הגדרות'], ['acc', 'חשבון']];
+    const tabs = [['occ', 'תפוסה'], ['inv', 'מלאי'], ['set', 'הגדרות'], ['txt', 'טקסטים'], ['acc', 'חשבון']];
     view().innerHTML = `<div class="seg">${tabs.map(([k, l]) => `<button data-more="${k}" class="${ui.more === k ? 'on' : ''}" aria-pressed="${ui.more === k}">${l}</button>`).join('')}</div><div id="moreBody" style="display:grid;gap:14px"></div>`;
-    ({ occ: mOcc, inv: mInv, set: mSet, acc: mAcc })[ui.more]();
+    ({ occ: mOcc, inv: mInv, set: mSet, txt: mTxt, acc: mAcc })[ui.more]();
   }
   function mOcc() {
     const now = new Date(), w = occupancy([weekStart(now), addD(weekStart(now), 7)]), pw = occupancy([addD(weekStart(now), -7), weekStart(now)]);
@@ -438,6 +438,59 @@
         ${[['confirm', 'אישור תור'], ['reminder', 'תזכורת יום לפני'], ['missYou', 'מתגעגעים'], ['gap', 'חור ביומן (סטורי)'], ['birthday', 'יום הולדת']].map(([k, l]) => `<label for="tp_${k}">${l}</label><textarea id="tp_${k}" data-tpl="${k}">${esc((c.templates || {})[k] || '')}</textarea>`).join('')}
       </section>
       <button class="btn big" id="saveSet">שמירת ההגדרות</button>`;
+  }
+  /* ---------------- טקסטים באתר ---------------- */
+  const realPhone = p => { const d = U.normPhone(p || ''); return /[1-9]/.test(d.slice(3)) ? d : ''; }; // מספר דמה = ריק
+  const CONTACT = [
+    ['address', 'כתובת מלאה', 'ביאליק 12, רמת גן', 'מופיעה באתר ומפעילה את הניווט ב-Waze'],
+    ['city', 'עיר או שכונה', 'רמת גן', 'מופיעה בראש האתר'],
+    ['phone', 'טלפון לחיוג', '050-1234567', ''],
+    ['whatsapp', 'נייד לוואטסאפ', '050-1234567', 'כפתורי הוואטסאפ מופיעים רק כשיש כאן מספר'],
+    ['instagram', 'שם המשתמש באינסטגרם', 'eliasaf_amir', '']
+  ];
+  const faqRow = f => `<div class="faq-ed"><label>שאלה<input data-fq maxlength="120" value="${esc(f.q)}"></label><label>תשובה<textarea data-fa maxlength="600">${esc(f.a)}</textarea></label><button type="button" class="btn sm ghost" data-faqdel>מחיקת השאלה</button></div>`;
+  function mTxt() {
+    const t = D.settings.texts || {}, faq = t.faq || S.faq || [];
+    const field = i => { const v = t[i.k] || i.d, a = `id="tx_${i.k}" data-tx="${i.k}" maxlength="${i.max || 300}"`;
+      return `<div class="tx"><label for="tx_${i.k}">${i.l}</label>${i.long ? `<textarea ${a}>${esc(v)}</textarea>` : `<input ${a} value="${esc(v)}">`}<button type="button" class="link-btn" data-back="${i.k}" ${v === i.d ? 'hidden' : ''}>החזרה לנוסח המקורי</button></div>`; };
+    const card = (k, title, html) => `<section class="card tx-card">${fold(k, title, html)}</section>`;
+    $('#moreBody').innerHTML = `<p class="mute cap">בוחרים נושא, משנים את הכיתוב ושומרים. שדה ריק חוזר לנוסח המקורי.</p>
+      ${card('tx-contact', 'כתובת, טלפון ואינסטגרם', CONTACT.map(([k, l, ph, hint]) => { const v = k === 'phone' || k === 'whatsapp' ? (realPhone(t[k]) || realPhone(String(S[k] || '').replace(/^972/, '0'))) : (t[k] || S[k] || ''); const tel = k === 'phone' || k === 'whatsapp';
+        return `<div class="tx"><label for="ct_${k}">${l}</label><input id="ct_${k}" data-ct="${k}" maxlength="80" placeholder="${ph}" value="${esc(v)}" ${tel ? 'type="tel" dir="ltr"' : k === 'instagram' ? 'dir="ltr"' : ''}>${hint ? `<small class="mute">${hint}</small>` : ''}<p class="err" id="ct_${k}_e" role="alert" hidden></p></div>`; }).join(''))}
+      ${TEXTS.map(g => card('tx-' + g.id, g.title, (g.id === 'rest' ? '<p class="mute small">במקום <bdi>{cancel}</bdi> האתר כותב לבד כמה שעות לפני התור אפשר לבטל.</p>' : '') + g.items.map(field).join(''))).join('')}
+      ${card('tx-svc', 'תיאורי השירותים', D.services.slice().sort((a, b) => a.sort - b.sort).map(s => `<div class="tx"><label for="sd_${esc(s.id)}">${esc(s.name)}</label><input id="sd_${esc(s.id)}" data-sd="${esc(s.id)}" maxlength="120" value="${esc(s.descr || '')}"></div>`).join('') + '<p class="mute small">שם ומחיר של שירות משנים במסך "הגדרות".</p>')}
+      ${card('tx-faq', 'שאלות ותשובות', `<p class="mute small">במקום <bdi>{cancel}</bdi> האתר כותב את שעות הביטול, ובמקום <bdi>{wa}</bdi> את האפשרות לפנות בוואטסאפ.</p><div id="faqList">${faq.map(faqRow).join('')}</div><div class="row" style="margin-top:12px"><button type="button" class="btn sm ghost" id="faqAdd">הוספת שאלה</button><button type="button" class="btn sm ghost" id="faqBack">החזרת השאלות המקוריות</button></div>`)}
+      <div class="save-bar"><button class="btn big" id="saveTxt">שמירת הטקסטים</button><a class="btn ghost" href="../" target="_blank" rel="noopener">צפייה באתר</a></div>`;
+    const defs = Object.fromEntries(TEXTS.flatMap(g => g.items).map(i => [i.k, i.d])), body = $('#moreBody');
+    const mark = e => { const b = $(`[data-back="${e.dataset.tx}"]`, body); if (b) b.hidden = e.value.trim() === defs[e.dataset.tx]; };
+    $$('[data-tx]', body).forEach(e => e.addEventListener('input', () => mark(e)));
+    $$('[data-back]', body).forEach(b => b.addEventListener('click', () => { const e = $('#tx_' + b.dataset.back); e.value = defs[b.dataset.back]; ui.dirty = true; mark(e); e.focus(); }));
+    const list = $('#faqList');
+    list.addEventListener('click', e => { const b = e.target.closest('[data-faqdel]'); if (!b) return; if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'בטוח? לחץ שוב'; return; } b.parentElement.remove(); ui.dirty = true; });
+    $('#faqAdd').addEventListener('click', () => { list.insertAdjacentHTML('beforeend', faqRow({ q: '', a: '' })); ui.dirty = true; $('[data-fq]', list.lastElementChild).focus(); });
+    $('#faqBack').addEventListener('click', () => { if (!confirm('להחזיר את השאלות המקוריות? השינויים בשאלות יימחקו בשמירה.')) return; list.innerHTML = (S.faq || []).map(faqRow).join(''); ui.dirty = true; });
+  }
+  async function saveTexts() {
+    const t = {}, bad = [];
+    TEXTS.flatMap(g => g.items).forEach(i => { const v = $('#tx_' + i.k).value.trim(); if (v && v !== i.d) t[i.k] = v; });
+    const ct = k => $('#ct_' + k).value.trim(), err = (k, m) => { const e = $('#ct_' + k + '_e'), f = $('#ct_' + k); e.textContent = m; e.hidden = !m; if (m) { f.setAttribute('aria-invalid', 'true'); f.setAttribute('aria-describedby', e.id); bad.push(f); } else { f.removeAttribute('aria-invalid'); f.removeAttribute('aria-describedby'); } };
+    ['address', 'city'].forEach(k => { if (ct(k)) t[k] = ct(k); });
+    const ph = ct('phone').replace(/\D/g, '').replace(/^972/, '0');
+    err('phone', ph && !(/^0\d{8,9}$/.test(ph) && /[1-9]/.test(ph.slice(3))) ? 'מספר טלפון ישראלי, למשל 050-1234567' : '');
+    if (ph) t.phone = ph.length === 10 ? ph.slice(0, 3) + '-' + ph.slice(3) : ph.slice(0, 2) + '-' + ph.slice(2);
+    const w = U.normPhone(ct('whatsapp')); err('whatsapp', ct('whatsapp') && !(/^05\d{8}$/.test(w) && realPhone(w)) ? 'מספר נייד ישראלי, למשל 050-1234567' : ''); if (w) t.whatsapp = w;
+    const ig = ct('instagram').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/^@/, '').replace(/[/?].*$/, '');
+    err('instagram', ig && !/^[\w.]{1,30}$/.test(ig) ? 'רק שם המשתמש, באנגלית ובלי רווחים' : ''); if (ig && ig !== S.instagram) t.instagram = ig;
+    if (bad.length) { bad[0].closest('details').open = true; bad[0].focus(); return toast('יש פרט שצריך לתקן'); }
+    const faq = $$('.faq-ed').map(r => ({ q: $('[data-fq]', r).value.trim(), a: $('[data-fa]', r).value.trim() })).filter(f => f.q || f.a);
+    const half = $$('.faq-ed').find(r => !$('[data-fq]', r).value.trim() !== !$('[data-fa]', r).value.trim());
+    if (half) { half.closest('details').open = true; const q = $('[data-fq]', half); (q.value.trim() ? $('[data-fa]', half) : q).focus(); return toast('חסרה שאלה או תשובה'); }
+    if (JSON.stringify(faq) !== JSON.stringify((S.faq || []).map(f => ({ q: f.q, a: f.a })))) t.faq = faq;
+    const svcs = $$('[data-sd]').map(e => ({ s: D.services.find(x => x.id === e.dataset.sd), v: e.value.trim() })).filter(x => x.s && (x.s.descr || '') !== x.v);
+    const btn = $('#saveTxt'); btn.disabled = true;
+    const rs = await Promise.all([REPO.saveSettings({ ...JSON.parse(JSON.stringify(D.settings)), texts: t }), ...svcs.map(x => REPO.saveService({ ...x.s, descr: x.v }))]);
+    btn.disabled = false;
+    if (rs.every(r => r.ok)) { ui.dirty = false; toast('הטקסטים נשמרו והאתר מתעדכן'); await reload(); } else toast('חלק מהשינויים לא נשמרו – נסה שוב');
   }
   function mAcc() {
     $('#moreBody').innerHTML = `<section class="card"><h2>חשבון</h2>
@@ -715,7 +768,7 @@
   /* ================= אירועים ================= */
   const leave = () => !ui.dirty || confirm('יש שינויים שלא נשמרו. לצאת בלי לשמור?');
   function bind() {
-    $('#view').addEventListener('input', () => { if (ui.tab === 'more' && ui.more === 'set') ui.dirty = true; });
+    $('#view').addEventListener('input', () => { if (ui.tab === 'more' && (ui.more === 'set' || ui.more === 'txt')) ui.dirty = true; });
     $('#view').addEventListener('toggle', e => { if (e.target.dataset.k) ui.open[e.target.dataset.k] = e.target.open; }, true);
     $('#view').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role=button]')) { e.preventDefault(); e.target.click(); } });
     addEventListener('beforeunload', e => { if (ui.dirty) e.preventDefault(); });
@@ -744,7 +797,7 @@
         wrapBtn: wrapUp, calPrev: () => { ui.cal = addD(ui.cal, ui.calMode === 'day' ? -1 : -7); render(); }, calNext: () => { ui.cal = addD(ui.cal, ui.calMode === 'day' ? 1 : 7); render(); },
         calToday: () => { ui.cal = t0(); render(); }, blockBtn: () => blockSheet('block'), openBtn: () => blockSheet('open'),
         addInc: () => txSheet('income'), addExp: () => txSheet('expense'), csvBtn: exportCsv, addClient: () => clientSheet(null),
-        addItem: () => itemSheet(null), saveSet: saveSettings, addSvc: addService,
+        addItem: () => itemSheet(null), saveSet: saveSettings, saveTxt: saveTexts, addSvc: addService,
         resetDemo: async () => { REPO.resetDemo(); await reload(); toast('נתוני ההדגמה אופסו'); },
         logout: async () => { await REPO.signOut(); location.reload(); }
       };

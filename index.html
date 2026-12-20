@@ -49,10 +49,10 @@
   <div class="wrap hero-in">
     <div class="hero-copy">
       <p class="eyebrow" id="heroEyebrow">מספרה לגברים</p>
-      <h1>תספורת מדויקת.<br><em>תור ב-30 שניות.</em></h1>
-      <p class="lead">אצל אליסף אמיר יש לקוח אחד בכיסא. התור שלך מתחיל בשעה שקבעת.</p>
+      <h1><span data-t="h1a">תספורת מדויקת.</span><br><em data-t="h1b">תור ב-30 שניות.</em></h1>
+      <p class="lead" data-t="lead">אצל אליסף אמיר יש לקוח אחד בכיסא. התור שלך מתחיל בשעה שקבעת.</p>
       <div class="hero-cta">
-        <a class="btn btn-lg" href="#book" data-goto-book>קבע תור עכשיו</a>
+        <a class="btn btn-lg" href="#book" data-goto-book data-t="cta">קבע תור עכשיו</a>
         <a class="btn btn-ghost btn-lg" id="heroWa" href="#" target="_blank" rel="noopener">שאלה בוואטסאפ</a>
       </div>
       <div class="me" id="meCard" hidden></div>
@@ -71,7 +71,7 @@
 <section class="book" id="book" aria-labelledby="bookTitle">
   <div class="wrap">
     <div class="sec-head">
-      <h2 id="bookTitle">קביעת תור</h2>
+      <h2 id="bookTitle" data-t="bookTitle">קביעת תור</h2>
     </div>
 
     <div class="wizard" id="wizard">
@@ -157,7 +157,7 @@
 <section class="works" id="works" aria-labelledby="worksTitle">
   <div class="wrap">
     <div class="sec-head">
-      <h2 id="worksTitle">תיק עבודות</h2>
+      <h2 id="worksTitle" data-t="worksTitle">תיק עבודות</h2>
     </div>
     <div class="sub-row"><h3 class="sub">וידאו</h3><button type="button" class="link" id="motionBtn">עצירת התנועה</button></div>
     <div class="rail reels" id="reels" role="group" tabindex="0" aria-label="סרטוני עבודות"></div>
@@ -171,11 +171,11 @@
 <section class="prices" id="prices" aria-labelledby="pricesTitle">
   <div class="wrap">
     <div class="sec-head">
-      <h2 id="pricesTitle">מחירון</h2>
+      <h2 id="pricesTitle" data-t="pricesTitle">מחירון</h2>
     </div>
     <div class="price-list" id="priceGrid"></div>
     <ul class="perks" id="perks"></ul>
-    <p class="note">אין כפל הנחות ומבצעים – בכל תור תינתן ההטבה המשתלמת ביותר. על מבצעים לא חלות הנחות נוספות.</p>
+    <p class="note" data-t="pricesNote">אין כפל הנחות ומבצעים – בכל תור תינתן ההטבה המשתלמת ביותר. על מבצעים לא חלות הנחות נוספות.</p>
   </div>
 </section>
 
@@ -184,16 +184,16 @@
   <div class="sim-track">
     <div class="sim-stick wrap">
       <div class="sim-copy">
-        <h2 id="simTitle">מלפני ועד אחרי</h2>
+        <h2 id="simTitle" data-t="simTitle">מלפני ועד אחרי</h2>
         <ol class="sim-steps" id="simSteps">
-          <li>לפני – שיער פרוע וזקן לא מסודר</li>
-          <li>מכונה ודירוג הצדדים</li>
-          <li>מספריים ועיצוב החלק העליון</li>
-          <li>עיצוב קווי הזקן</li>
-          <li>התוצאה – פייד וזקן מסודר</li>
+          <li data-t="sim1">לפני – שיער פרוע וזקן לא מסודר</li>
+          <li data-t="sim2">מכונה ודירוג הצדדים</li>
+          <li data-t="sim3">מספריים ועיצוב החלק העליון</li>
+          <li data-t="sim4">עיצוב קווי הזקן</li>
+          <li data-t="sim5">התוצאה – פייד וזקן מסודר</li>
         </ol>
         <div class="sim-bar"><i id="simBar"></i></div>
-        <a class="btn" href="#book" data-goto-book>רוצה כזה? לקביעת תור</a>
+        <a class="btn" href="#book" data-goto-book data-t="simCta">רוצה כזה? לקביעת תור</a>
       </div>
       <div class="sim-art">
         <canvas id="simCv" role="img" aria-label="הדמיית תספורת שמתקדמת לפי הגלילה"></canvas>
@@ -218,14 +218,14 @@
 <section class="about" id="about" aria-labelledby="aboutTitle">
   <div class="wrap about-in">
     <div>
-      <h2 id="aboutTitle">נעים להכיר, אני אליסף</h2>
-      <p>אני עובד עם לקוח אחד בכל פעם. אם אתה יודע מה אתה רוצה, תראה לי תמונה ונתחיל. אם לא, נחליט יחד לפני שנוגעים בשיער.</p>
-      <a class="btn" href="#book" data-goto-book id="aboutCta">קבע תור ראשון</a>
+      <h2 id="aboutTitle" data-t="aboutTitle">נעים להכיר, אני אליסף</h2>
+      <p data-t="aboutText">אני עובד עם לקוח אחד בכל פעם. אם אתה יודע מה אתה רוצה, תראה לי תמונה ונתחיל. אם לא, נחליט יחד לפני שנוגעים בשיער.</p>
+      <a class="btn" href="#book" data-goto-book id="aboutCta" data-t="aboutCta">קבע תור ראשון</a>
     </div>
     <ol class="expect">
-      <li><b>1</b><div><strong>קובעים באתר</strong><span>בוחרים שירות ושעה פנויה, והתור שלך.</span></div></li>
-      <li><b>2</b><div><strong>מחליטים על התספורת</strong><span>אפשר להביא תמונה או להתייעץ.</span></div></li>
-      <li><b>3</b><div><strong>מסתפרים</strong><span>בסוף מקבלים טיפ איך לסדר את השיער בבית.</span></div></li>
+      <li><b>1</b><div><strong data-t="ex1">קובעים באתר</strong><span data-t="ex1d">בוחרים שירות ושעה פנויה, והתור שלך.</span></div></li>
+      <li><b>2</b><div><strong data-t="ex2">מחליטים על התספורת</strong><span data-t="ex2d">אפשר להביא תמונה או להתייעץ.</span></div></li>
+      <li><b>3</b><div><strong data-t="ex3">מסתפרים</strong><span data-t="ex3d">בסוף מקבלים טיפ איך לסדר את השיער בבית.</span></div></li>
     </ol>
   </div>
 </section>
@@ -234,7 +234,7 @@
 <section class="info" id="info" aria-labelledby="infoTitle">
   <div class="wrap">
     <div class="sec-head">
-      <h2 id="infoTitle">מיקום, שעות ושאלות</h2>
+      <h2 id="infoTitle" data-t="infoTitle">מיקום, שעות ושאלות</h2>
     </div>
     <div class="info-grid">
       <div class="card">
@@ -261,9 +261,9 @@
 <!-- ===================== קריאה אחרונה לפעולה ===================== -->
 <section class="final">
   <div class="wrap final-in">
-    <h2>מוכן לתספורת הבאה?</h2>
-    <p>30 שניות, בלי סיסמה ובלי לחכות לאישור.</p>
-    <a class="btn btn-lg" href="#book" data-goto-book>קבע תור עכשיו</a>
+    <h2 data-t="finalTitle">מוכן לתספורת הבאה?</h2>
+    <p data-t="finalText">30 שניות, בלי סיסמה ובלי לחכות לאישור.</p>
+    <a class="btn btn-lg" href="#book" data-goto-book data-t="cta">קבע תור עכשיו</a>
   </div>
 </section>
 </main>
@@ -286,6 +286,7 @@
 <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
 <script src="js/config.js"></script>
+<script src="js/texts.js"></script>
 <script src="js/repo.js"></script>
 <script src="js/app.js"></script>
 </body>

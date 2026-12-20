@@ -21,18 +21,33 @@
   let addons = S.addons || [];
 
   /* ---------- קישורים ---------- */
-  const waNum = (() => { let d = String(S.whatsapp || '').replace(/\D/g, ''); if (d.startsWith('0')) d = '972' + d.slice(1); return d; })();
+  let waNum, wazeUrl, mapsUrl, telHref, hasWa, hasPhone, toElisaf;
   const waLink = text => 'https://wa.me/' + waNum + (text ? '?text=' + enc(text) : '');
-  const wazeUrl = S.wazeUrl || (S.address ? 'https://waze.com/ul?q=' + enc(S.address) + '&navigate=yes' : '');
-  const mapsUrl = S.mapsUrl || (S.address ? 'https://www.google.com/maps/search/?api=1&query=' + enc(S.name + ' ' + S.address) : '');
-  const telHref = 'tel:' + String(S.phone || '').replace(/[^\d+]/g, '');
-  /* מספרי דמה לא מוצגים ולא נשלחים אליהם לקוחות */
-  const hasWa = waNum.length >= 11 && !/^9725?0{6,}$/.test(waNum);
-  const hasPhone = /[1-9]/.test(String(S.phone || '').replace(/\D/g, '').slice(3));
+  function contacts() {
+    waNum = String(S.whatsapp || '').replace(/\D/g, ''); if (waNum.startsWith('0')) waNum = '972' + waNum.slice(1);
+    wazeUrl = S.wazeUrl || (S.address ? 'https://waze.com/ul?q=' + enc(S.address) + '&navigate=yes' : '');
+    mapsUrl = S.mapsUrl || (S.address ? 'https://www.google.com/maps/search/?api=1&query=' + enc(S.name + ' ' + S.address) : '');
+    telHref = 'tel:' + String(S.phone || '').replace(/[^\d+]/g, '');
+    /* מספרי דמה לא מוצגים ולא נשלחים אליהם לקוחות */
+    hasWa = waNum.length >= 11 && !/^9725?0{6,}$/.test(waNum);
+    hasPhone = /[1-9]/.test(String(S.phone || '').replace(/\D/g, '').slice(3));
+    toElisaf = hasWa ? 'כתוב לאליסף בוואטסאפ' : 'פנה לאליסף';
+  }
+
+  /* ---------- טקסטים שנערכו בדף הניהול ---------- */
+  const BASE = {}, OWN = ['city', 'address', 'phone', 'whatsapp', 'instagram', 'reassure', 'faq'], T = {};
+  OWN.forEach(k => { BASE[k] = S[k]; });
+  function setTexts(x) {
+    x = x || {};
+    OWN.forEach(k => { S[k] = x[k] && x[k].length ? x[k] : BASE[k]; });
+    (window.TEXTS || []).forEach(g => g.items.forEach(i => { T[i.k] = x[i.k] || i.d; }));
+    contacts(); paintTexts();
+  }
+  function paintTexts() { $$('[data-t]').forEach(e => { const v = T[e.dataset.t]; if (v && e.textContent !== v) { e.textContent = v; const im = e.tagName === 'FIGCAPTION' && e.previousElementSibling; if (im) im.alt = v; } }); }
+  try { setTexts(JSON.parse(localStorage.getItem('ea_texts') || '{}')); } catch (e) { setTexts({}); } // בלי הבהוב של הנוסח הישן
   const isDemo = REPO.mode === 'demo';
   const cancelTxt = v => String(v || '').replace('{cancel}', S.cancelHours ?? 3).replace('{wa}', hasWa ? ', או בהודעת וואטסאפ לאליסף' : '');
   const waA = (text, label) => hasWa ? `<a href="${waLink(text)}" target="_blank" rel="noopener">${label}</a>` : label;
-  const toElisaf = hasWa ? 'כתוב לאליסף בוואטסאפ' : 'פנה לאליסף';
 
   /* ---------- זמנים ---------- */
   const today0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
@@ -61,6 +76,7 @@
       cancelHours: c.cancelHours, firstVisitPct: c.firstVisitPct, birthdayPct: c.birthdayPct, loyaltyEvery: c.loyaltyEvery, addons: c.addons });
     if (r.services && r.services.length) services = r.services.map(x => ({ ...x, desc: x.descr }));
     addons = c.addons || [];
+    setTexts(c.texts); try { localStorage.setItem('ea_texts', JSON.stringify(c.texts || {})); } catch (e) {}
     return true;
   }
 
@@ -112,12 +128,8 @@
     $('#badges').innerHTML = b.join('');
   }
   function renderHero() {
-    $('#heroEyebrow').textContent = (S.tagline || 'מספרה לגברים') + (S.city ? ' · ' + S.city : '');
     renderBadges();
-    renderNext();
-    const q = waLink('היי אליסף, יש לי שאלה 🙂');
-    $('#heroWa').href = q; $('#dockWa').href = q;
-    $('#heroWa').hidden = $('#dockWa').hidden = !hasWa;
+    renderNext(); renderContact();
     $('#demoBar').hidden = $('#demoNote').hidden = !isDemo;
     renderMe();
     $('#meCard').addEventListener('click', e => {
@@ -125,9 +137,17 @@
       if (e.target.id === 'meCancel') { const b = myBookings().find(x => x.id === e.target.dataset.id); if (b) cancelBooking(b, e.target); }
       if (e.target.id === 'meOut') { setMe(null); renderMe(); fillIdentity(true); toast('נותקת מהמכשיר הזה'); }
     });
+  }
+
+  /** כפתורי וואטסאפ וניווט, לפי פרטי הקשר */
+  function renderContact() {
+    $('#heroEyebrow').textContent = (S.tagline || 'מספרה לגברים') + (S.city ? ' · ' + S.city : '');
+    $('#heroWa').href = $('#dockWa').href = waLink('היי אליסף, יש לי שאלה 🙂');
+    $('#heroWa').hidden = $('#dockWa').hidden = !hasWa;
     $('#dockWaze').hidden = !wazeUrl; if (wazeUrl) $('#dockWaze').href = wazeUrl;
     $('#dockPrices').hidden = hasWa && !!wazeUrl;
   }
+  function renderInsta() { $('#instaMore').innerHTML = S.instagram ? `<a class="btn btn-ghost" href="https://instagram.com/${esc(S.instagram)}" target="_blank" rel="noopener">עוד עבודות באינסטגרם <span dir="ltr">@${esc(S.instagram)}</span></a>` : ''; }
 
   function renderNext() {
     const n = nextSlot(30);
@@ -288,8 +308,8 @@
 
   const FAIL = {
     taken: 'אופס – מישהו תפס את השעה הזו ממש עכשיו. בחר שעה אחרת',
-    limit: `יש לך כבר 2 תורים עתידיים. לשינוי – ${toElisaf}.`,
-    blocked: `לקביעת תור ${toElisaf}.`,
+    get limit() { return `יש לך כבר 2 תורים עתידיים. לשינוי – ${toElisaf}.`; },
+    get blocked() { return `לקביעת תור ${toElisaf}.`; },
     bad: 'משהו בפרטים לא תקין – בדוק שם ומספר נייד.',
     net: 'בעיית תקשורת – בדוק חיבור ונסה שוב.',
     perk_first: 'הטבת "פעם ראשונה" היא רק לביקור הראשון. בחר "בלי הטבה" וקבע שוב',
@@ -403,9 +423,9 @@
   function renderWorks() {
     const R = [1, 2, 3, 4, 5, 6, 7, 8];
     $('#reels').innerHTML = R.map(i => `<figure><video muted loop playsinline preload="none" data-poster="media/r${i}.jpg" ${reduce ? 'controls' : ''} aria-label="סרטון עבודה ${i}"><source src="media/r${i}.mp4" type="video/mp4"></video></figure>`).join('');
-    const P = [['w1', 'פייד גבוה + טופ מתולתל'], ['w2', 'דירוג עם זקן מעוצב'], ['w3', 'טקסטורה עם פייד'], ['w4', 'פוני עם פייד חד'], ['w5', 'קרופ עם סקין פייד']];
-    $('#photos').innerHTML = P.map(([f, c]) => `<figure><img src="media/${f}.jpg" alt="${c}" loading="lazy" width="720" height="900"><figcaption>${c}</figcaption></figure>`).join('');
-    if (S.instagram) $('#instaMore').innerHTML = `<a class="btn btn-ghost" href="https://instagram.com/${esc(S.instagram)}" target="_blank" rel="noopener">עוד עבודות באינסטגרם <span dir="ltr">@${esc(S.instagram)}</span></a>`;
+    const P = [1, 2, 3, 4, 5];
+    $('#photos').innerHTML = P.map(n => [n, esc(T['pic' + n])]).map(([n, c]) => `<figure><img src="media/w${n}.jpg" alt="${c}" loading="lazy" width="720" height="900"><figcaption data-t="pic${n}">${c}</figcaption></figure>`).join('');
+    renderInsta();
     /* תמונות הפתיחה של הסרטונים נטענות רק כשמתקרבים אליהן */
     const setPoster = v => { v.poster = v.dataset.poster; };
     if (!('IntersectionObserver' in window)) { $$('#reels video').forEach(setPoster); return; }
@@ -450,8 +470,8 @@
   }
   function renderInfo() {
     $('#addr').textContent = S.address ? S.address : 'הכתובת המדויקת תתעדכן כאן בקרוב.';
-    if (wazeUrl) $('#wazeBtn').href = wazeUrl; else $('#wazeBtn').hidden = true;
-    if (mapsUrl) $('#mapsBtn').href = mapsUrl; else $('#mapsBtn').hidden = true;
+    $('#wazeBtn').hidden = !wazeUrl; if (wazeUrl) $('#wazeBtn').href = wazeUrl;
+    $('#mapsBtn').hidden = !mapsUrl; if (mapsUrl) $('#mapsBtn').href = mapsUrl;
     const c = [];
     if (hasPhone) c.push(`טלפון: <a href="${telHref}">${esc(S.phone)}</a>`);
     if (S.instagram) c.push(`אינסטגרם: <a href="https://instagram.com/${esc(S.instagram)}" target="_blank" rel="noopener" dir="ltr">@${esc(S.instagram)}</a>`);
@@ -543,6 +563,7 @@
 
   /* ===================== SEO: נתונים מובנים ===================== */
   function jsonLd() {
+    $$('script[type="application/ld+json"]').forEach(x => x.remove());
     const map = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
     const spec = [];
     (S.hours || []).forEach((h, i) => { if (!h) return; if (h.break) spec.push({ '@type': 'OpeningHoursSpecification', dayOfWeek: map[i], opens: h.open, closes: h.break[0] }, { '@type': 'OpeningHoursSpecification', dayOfWeek: map[i], opens: h.break[1], closes: h.close }); else spec.push({ '@type': 'OpeningHoursSpecification', dayOfWeek: map[i], opens: h.open, closes: h.close }); });
@@ -555,12 +576,13 @@
   /* ===================== אתחול ===================== */
   renderHero(); renderSvcPick(); bindWizard(); renderPrices(); renderWorks(); renderReviews(); renderInfo(); initSim(); initDockAndReveal(); jsonLd();
   /* טעינת התורים האמיתיים ועדכון כל מה שתלוי בהם */
-  const sig = () => JSON.stringify([dkey(new Date()), services, st.svc, Array.from({ length: S.daysAhead || 14 }, (_, i) => slotsFor(addDays(today0(), i), durOf(svcById(st.svc))))]);
-  let lastSig = '';
+  const sig = () => JSON.stringify([dkey(new Date()), services, ctx.settings && ctx.settings.texts, st.svc, Array.from({ length: S.daysAhead || 14 }, (_, i) => slotsFor(addDays(today0(), i), durOf(svcById(st.svc))))]);
+  let lastSig = '', lastTx = '';
   const afterLoad = first => {
     lastSig = sig();
     renderSvcPick(); renderNext(); renderHoursOnly();
-    if (first) { renderPrices(true); renderFaq(); renderBadges(); }
+    const tx = JSON.stringify([ctx.settings && ctx.settings.texts, services, S.hours, S.firstVisitPct, S.birthdayPct, S.loyaltyEvery]);
+    if (first || tx !== lastTx) { lastTx = tx; renderPrices(true); renderInfo(); renderBadges(); renderContact(); renderInsta(); jsonLd(); }
     if (st.step === 2) renderDays();
   };
   loadAvail().then(() => afterLoad(true));
