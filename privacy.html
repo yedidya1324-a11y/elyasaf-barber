@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>פרטיות ונגישות | אליסף אמיר – מספרה לגברים</title>
+<meta name="description" content="איזה מידע נשמר כשקובעים תור אצל אליסף אמיר, למה, ואיך מבקשים לתקן או למחוק אותו.">
+<meta name="theme-color" content="#E6EAEB">
+<link rel="icon" href="media/icon-64.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Hebrew:wdth,wght@62.5..100,400..900&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<main class="wrap doc">
+  <section>
+    <p><a href="./">חזרה לאתר</a></p>
+    <h1>פרטיות ונגישות</h1>
+
+    <h2>מה נשמר ולמה</h2>
+    <ul>
+      <li><b>שם ומספר נייד</b> – כדי לקבוע את התור ולזהות אותך. בלעדיהם אי אפשר לקבוע באתר.</li>
+      <li><b>פרטי התור</b> – שירות, שעה, הטבה והערה שכתבת.</li>
+      <li><b>יום הולדת</b> (יום וחודש, לא חובה) – כדי לשלוח לך ברכה ולתת הטבה.</li>
+    </ul>
+    <p>אין חובה חוקית למסור את הפרטים. הם משמשים את אליסף לניהול התורים והלקוחות שלו ולא נמכרים לאף אחד.</p>
+
+    <h2>איפה זה נשמר</h2>
+    <p>פרטי התור נשמרים במערכת התורים של המספרה. אם סימנת "לזכור אותי", השם והנייד נשמרים גם בדפדפן שלך. לחיצה על "לא אתה?" בראש האתר מוחקת אותם מהמכשיר.</p>
+
+    <h2>הודעות והטבות</h2>
+    <p>הודעות שיווקיות נשלחות רק למי שסימן שהוא מעוניין. מי שהזין יום הולדת יקבל ברכה עם הטבה לקראת היום. אפשר לבקש להפסיק בכל רגע.</p>
+
+    <h2>עיון, תיקון ומחיקה</h2>
+    <p>אפשר לבקש לראות את המידע שלך, לתקן אותו או למחוק אותו בפנייה לאליסף.</p>
+
+    <h2>נגישות</h2>
+    <p>האתר בנוי לשימוש במקלדת ובקורא מסך, ומכבד הגדרת "הפחתת תנועה" במכשיר. נתקלת במשהו שלא נגיש? ספר לאליסף, והוא גם ישמח לקבוע לך תור ישירות.</p>
+
+    <p id="contact"></p>
+  </section>
+</main>
+<script src="js/config.js"></script>
+<script>
+  /* פרטי קשר אמיתיים בלבד – מספרי דמה לא מוצגים */
+  (function () {
+    var S = window.SITE || {}, d = String(S.phone || '').replace(/\D/g, ''), box = document.getElementById('contact');
+    function add(label, text, href) {
+      var a = document.createElement('a'); a.href = href; a.textContent = text; a.dir = 'ltr';
+      if (box.childNodes.length) box.append(' · ');
+      box.append(label + ' ', a);
+    }
+    if (/[1-9]/.test(d.slice(3))) add('טלפון:', S.phone, 'tel:' + d);
+    if (S.instagram) add('אינסטגרם:', '@' + S.instagram, 'https://instagram.com/' + encodeURIComponent(S.instagram));
+  })();
+</script>
+</body>
+</html>

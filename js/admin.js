@@ -353,7 +353,7 @@
       </div>
       <div class="cols">
         <section class="card"><h2>💌 מתגעגעים אליך <small>עברו את הקצב האישי שלהם</small></h2>
-          <div class="list">${miss.slice(0, 12).map(c => { const x = stats.get(c.id); return `<div class="li"><div class="click" data-client="${c.id}"><b>${esc(c.name)}</b> <span class="meta">${x.since} ימים · בדרך כלל כל ${x.avgGap || '~30'}</span></div><a class="btn sm wa" target="_blank" rel="noopener" href="${wa(c.phone, fill(D.settings.templates.missYou, { name: firstName(c.name) }))}">הודעה</a></div>`; }).join('') || '<p class="empty">כולם חוזרים בזמן 💪</p>'}</div></section>
+          <div class="list">${miss.slice(0, 12).map(c => { const x = stats.get(c.id); return `<div class="li"><div class="click" data-client="${c.id}"><b>${esc(c.name)}</b> <span class="meta">${x.since} ימים · בדרך כלל כל ${x.avgGap || '~30'}</span></div>${c.marketing ? `<a class="btn sm wa" target="_blank" rel="noopener" href="${wa(c.phone, fill(D.settings.templates.missYou, { name: firstName(c.name) }))}">הודעה</a>` : '<span class="tag">לא אישר דיוור</span>'}</div>`; }).join('') || '<p class="empty">כולם חוזרים בזמן 💪</p>'}</div></section>
         <section class="card"><h2>חדשים מול חוזרים <small>6 חודשים</small></h2><div class="chart-box"><canvas id="chClients"></canvas></div></section>
       </div>
       <section class="card"><h2>כל הלקוחות <small>${D.clients.length}</small></h2>

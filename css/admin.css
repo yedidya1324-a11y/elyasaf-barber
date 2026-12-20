@@ -58,13 +58,13 @@ input[type=checkbox]{width:22px;height:22px;min-height:0;accent-color:var(--gold
 .tabs button.on::before{content:"";position:absolute;top:0;width:36px;height:3px;border-radius:0 0 3px 3px;background:var(--gold)}
 .badge{position:absolute;top:8px;inset-inline-end:calc(50% - 20px);min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--bad);color:#fff;font-size:11px;font-style:normal;display:grid;place-items:center;font-weight:700}
 @media(min-width:900px){
-  .app{display:grid;grid-template-columns:220px 1fr;min-height:100dvh}
+  .app{display:grid;grid-template-columns:220px minmax(0,1fr);grid-template-rows:auto 1fr;min-height:100dvh}
   .top{grid-column:1/-1}
-  .tabs{position:sticky;top:61px;height:calc(100dvh - 61px);grid-template-columns:1fr;grid-auto-rows:64px;align-content:start;padding:16px 10px;border-top:0;border-inline-start:0;border-inline-end:1px solid var(--line);background:transparent}
+  .tabs{grid-column:1;grid-row:2;position:sticky;top:61px;height:calc(100dvh - 61px);grid-template-columns:1fr;grid-auto-rows:64px;align-content:start;padding:16px 10px;border-top:0;border-inline-start:0;border-inline-end:1px solid var(--line);background:transparent}
   .tabs button{grid-auto-flow:column;justify-content:start;gap:12px;padding:0 16px;border-radius:12px;font-size:16px}
   .tabs button.on{background:var(--s1)}.tabs button.on::before{display:none}
   .badge{top:auto;inset-inline-end:14px}
-  .view{padding:24px;width:100%}
+  .view{grid-column:2;grid-row:2;padding:24px;width:100%}
 }
 
 /* ---- כרטיסים ---- */
