@@ -137,6 +137,13 @@ create policy public_read on services for select to anon, authenticated using (a
 drop policy if exists public_read on settings;
 create policy public_read on settings for select to anon, authenticated using (true);
 
+-- גישה מפורשת לטבלאות (פרויקטים חדשים לא פותחים אותה לבד). מי רואה מה נקבע בכללים שלמעלה.
+grant usage on schema public to anon, authenticated;
+revoke all on settings, admins, services, clients, appointments, time_blocks, transactions, inventory from anon, authenticated;
+grant select on settings, services to anon;
+grant select, insert, update, delete on settings, services, clients, appointments, time_blocks, transactions, inventory to authenticated;
+grant execute on function is_admin() to anon, authenticated;
+
 -- ---------- פונקציות לאתר הציבורי ----------
 
 -- זמנים תפוסים בטווח – רק התחלה/סוף, בלי שמות ובלי טלפונים
