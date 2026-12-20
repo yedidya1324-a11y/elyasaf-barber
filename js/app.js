@@ -97,8 +97,8 @@
     const upTxt = up ? (() => { const d = new Date(up.start); return `<div class="me-next"><span>התור הבא: <b>${esc(relDay(new Date(d.getFullYear(), d.getMonth(), d.getDate())))} ב-${hhmm(d.getHours() * 60 + d.getMinutes())}</b> · ${esc(up.svc)}</span><button type="button" class="link" id="meCancel" data-id="${esc(up.id)}">ביטול</button></div>`; })() : '';
     /* יום הולדת בעוד 0–2 ימים (או עד 3 ימים אחרי) → באנר ברכה עם ההטבה */
     const bd = m.birthday && S.birthdayPct && !myBookings().some(b => b.perk === 'bday') ? REPO.util.bdayDiff(new Date(), m.birthday) : 999;
-    const bdTxt = bd <= 3 ? `<div class="me-bday">🎉 מזל טוב${bd === 0 ? ' – היום יום ההולדת שלך' : ''}! מחכה לך הטבה של ${S.birthdayPct}% על תספורת. בחר "יום הולדת" בהטבות כשאתה קובע.</div>` : '';
-    box.innerHTML = `<div class="me-top"><b>היי ${esc(m.name)} 👋</b><button type="button" class="link" id="meOut">לא אתה?</button></div>${bdTxt}${upTxt}
+    const bdTxt = bd <= 3 ? `<div class="me-bday">מזל טוב${bd === 0 ? ' – היום יום ההולדת שלך' : ''}! מחכה לך הטבה של ${S.birthdayPct}% על תספורת. בחר "יום הולדת" בהטבות כשאתה קובע.</div>` : '';
+    box.innerHTML = `<div class="me-top"><b>היי ${esc(m.name)}</b><button type="button" class="link" id="meOut">לא אתה?</button></div>${bdTxt}${upTxt}
       ${last ? `<button type="button" class="btn btn-sm" id="meAgain">הרגיל שלך: ${esc(last.name)} · בחר שעה</button>` : ''}${stamps}`;
     box.hidden = false;
   }
@@ -108,7 +108,7 @@
     $('#heroEyebrow').textContent = (S.tagline || 'מספרה לגברים') + (S.city ? ' · ' + S.city : '');
     const b = [];
     if (S.rating) b.push(`<li><b>★ ${esc(S.rating)}</b> בגוגל${S.reviewsCount ? ` (${esc(S.reviewsCount)} ביקורות)` : ''}</li>`);
-    b.push('<li>יחס אישי אחד על אחד</li>', '<li>נכנסים בזמן</li>');
+    b.push('<li>לקוח אחד בכל פעם</li>');
     if (S.firstVisitPct && !(getMe() || {}).count) b.push(`<li><b>${S.firstVisitPct}%</b> הנחה לתור ראשון</li>`);
     $('#badges').innerHTML = b.join('');
     renderNext();
@@ -283,12 +283,12 @@
   function setMyBookings(list) { try { localStorage.setItem(BK_KEY, JSON.stringify(list)); } catch (e) {} }
 
   const FAIL = {
-    taken: 'אופס – מישהו תפס את השעה הזו ממש עכשיו. בחר שעה אחרת 🙏',
+    taken: 'אופס – מישהו תפס את השעה הזו ממש עכשיו. בחר שעה אחרת',
     limit: `יש לך כבר 2 תורים עתידיים. לשינוי – ${toElisaf}.`,
     blocked: `לקביעת תור ${toElisaf}.`,
     bad: 'משהו בפרטים לא תקין – בדוק שם ומספר נייד.',
     net: 'בעיית תקשורת – בדוק חיבור ונסה שוב.',
-    perk_first: 'הטבת "פעם ראשונה" היא רק לביקור הראשון. בחר "בלי הטבה" וקבע שוב 🙂',
+    perk_first: 'הטבת "פעם ראשונה" היא רק לביקור הראשון. בחר "בלי הטבה" וקבע שוב',
     perk_bday: 'הטבת יום הולדת ניתנת פעם בשנה, עד 3 ימים מיום ההולדת שנשמר.'
   };
   const mark = (sel, bad) => bad ? $(sel).setAttribute('aria-invalid', 'true') : $(sel).removeAttribute('aria-invalid');
@@ -379,18 +379,12 @@
 
   /* ===================== מחירון ===================== */
   function renderPrices(again) {
-    const rv = again ? 'reveal in' : 'reveal';
     $('#priceGrid').innerHTML = services.map(s => `
-      <article class="pcard${s.popular ? ' pop' : ''} ${rv}">
-        <header><h3>${esc(s.name)}${s.popular ? '<span class="tag">הכי מבוקש</span>' : ''}${s.deal ? '<span class="tag">מבצע</span>' : ''}</h3><span class="pr"><small>₪</small>${s.price}</span></header>
-        <p>${esc(s.desc || '')}</p>
-        <span class="dur">⏱ ${s.dur} דקות</span>
-        <button type="button" class="btn btn-ghost" data-svc="${esc(s.id)}">בחר שירות זה</button>
-      </article>`).join('');
+      <button type="button" class="prow" data-svc="${esc(s.id)}"><b>${esc(s.name)}</b><i aria-hidden="true"></i><span class="pr">₪${s.price}</span><small>${esc(s.desc || '')} ${s.dur}&nbsp;דקות.</small></button>`).join('');
     const perks = [];
-    if (S.firstVisitPct) perks.push(`<div class="perk ${rv}"><strong>${S.firstVisitPct}%</strong><span>הנחה בביקור הראשון – מסמנים בטופס ההזמנה.</span></div>`);
-    if (S.birthdayPct) perks.push(`<div class="perk ${rv}"><strong>${S.birthdayPct}%</strong><span>הנחה סביב יום ההולדת – עד 3 ימים לפני או אחרי.</span></div>`);
-    if (S.loyaltyEvery) perks.push(`<div class="perk ${rv}"><strong>1/${S.loyaltyEvery}</strong><span>כרטיסיית נאמנות – כל תספורת ${S.loyaltyEvery} עלינו.</span></div>`);
+    if (S.firstVisitPct) perks.push(`<li><b>${S.firstVisitPct}% הנחה</b> בביקור הראשון</li>`);
+    if (S.birthdayPct) perks.push(`<li><b>${S.birthdayPct}% הנחה</b> סביב יום ההולדת, עד 3 ימים לפני או אחרי</li>`);
+    if (S.loyaltyEvery) perks.push(`<li><b>כל תספורת ${S.loyaltyEvery} חינם</b> בכרטיסיית הנאמנות</li>`);
     $('#perks').innerHTML = perks.join('');
     if (!again) $('#priceGrid').addEventListener('click', e => { const b = e.target.closest('[data-svc]'); if (b) pickService(b.dataset.svc, true); });
   }
@@ -420,7 +414,7 @@
     const list = S.reviews || [];
     /* ביקורות לדוגמה לא מוצגות ללקוחות */
     if (!list.length || S.reviewsAreSamples) { $('#reviews').hidden = $('#navRev').hidden = true; return; }
-    $('#revGrid').innerHTML = list.map(r => `<figure class="rev reveal"><div class="stars" aria-label="5 כוכבים">★★★★★</div><blockquote>${esc(r.text)}</blockquote><figcaption>— ${esc(r.name)}</figcaption></figure>`).join('');
+    $('#revGrid').innerHTML = list.map(r => `<figure class="rev"><div class="stars" aria-label="5 כוכבים">★★★★★</div><blockquote>${esc(r.text)}</blockquote><figcaption>— ${esc(r.name)}</figcaption></figure>`).join('');
     if (S.googleReviewsUrl) $('#revNote').insertAdjacentHTML('afterend', `<p><a class="btn btn-ghost" href="${esc(S.googleReviewsUrl)}" target="_blank" rel="noopener">לכל הביקורות בגוגל</a></p>`);
   }
 
@@ -494,7 +488,6 @@
     if (!('IntersectionObserver' in window)) { $$('.reveal').forEach(e => e.classList.add('in')); return; }
     const dock = $('#dock');
     new IntersectionObserver(es => es.forEach(e => dock.classList.toggle('hide', e.isIntersecting)), { threshold: 0.25 }).observe($('#wizard'));
-    $$('.sec-head, .card, .expect li, .about-in > div').forEach(e => e.classList.add('reveal'));
     const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
     $$('.reveal').forEach(e => io.observe(e));
   }

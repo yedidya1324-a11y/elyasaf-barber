@@ -34,7 +34,7 @@
   <div class="wrap top-in">
     <a class="brand" href="#">
       <span class="logo-c"><img src="media/logo.webp" alt="" width="44" height="44"></span>
-      <span><b data-site="name">אליסף אמיר</b><small>BARBER SHOP</small></span>
+      <span><b data-site="name">אליסף אמיר</b><small>מספרה לגברים</small></span>
     </a>
     <nav class="nav" aria-label="ניווט ראשי">
       <a href="#prices">מחירון</a><a href="#works">עבודות</a><a href="#reviews" id="navRev">לקוחות</a><a href="#info">מיקום ושעות</a>
@@ -50,7 +50,7 @@
     <div class="hero-copy">
       <p class="eyebrow" id="heroEyebrow">מספרה לגברים</p>
       <h1>תספורת מדויקת.<br><em>תור ב-30 שניות.</em></h1>
-      <p class="lead">המספרה הפרטית של אליסף אמיר – יחס אישי אחד על אחד: נכנס בזמן ויוצא בדיוק עם התספורת שרצית.</p>
+      <p class="lead">אצל אליסף אמיר יש לקוח אחד בכיסא. התור שלך מתחיל בשעה שקבעת.</p>
       <div class="hero-cta">
         <a class="btn btn-lg" href="#book" data-goto-book>קבע תור עכשיו</a>
         <a class="btn btn-ghost btn-lg" id="heroWa" href="#" target="_blank" rel="noopener">שאלה בוואטסאפ</a>
@@ -60,7 +60,6 @@
       <ul class="badges" id="badges"></ul>
     </div>
     <div class="hero-art" aria-hidden="true">
-      <div class="glow"></div>
       <div class="pole"><i></i><b></b><i></i></div>
       <div class="hero-logo"><img src="media/logo.webp" alt="" width="420" height="420" fetchpriority="high"></div>
     </div>
@@ -72,7 +71,6 @@
 <section class="book" id="book" aria-labelledby="bookTitle">
   <div class="wrap">
     <div class="sec-head">
-      <p class="eyebrow">3 צעדים · בלי סיסמה</p>
       <h2 id="bookTitle">קביעת תור</h2>
     </div>
 
@@ -85,7 +83,7 @@
 
       <!-- שלב 1 -->
       <div class="step" data-panel="1">
-        <h3>מה עושים היום?</h3>
+        <h3>מה עושים?</h3>
         <div class="svc-pick" id="svcPick" role="radiogroup" aria-label="בחירת שירות"></div>
       </div>
 
@@ -100,11 +98,11 @@
 
       <!-- שלב 3 -->
       <div class="step" data-panel="3" hidden>
-        <div class="step-head"><button class="back" type="button" data-back="2">→ חזרה</button><h3>כמעט סיימנו</h3></div>
+        <div class="step-head"><button class="back" type="button" data-back="2">→ חזרה</button><h3>על שם מי?</h3></div>
         <div class="summary" id="summary"></div>
         <form id="bookForm" novalidate>
           <!-- לקוח מוכר: שורה אחת במקום שני שדות -->
-          <div class="known" id="known" hidden><span>👋 <b id="knownName"></b> · <span dir="ltr" id="knownPhone"></span></span><button type="button" class="link" id="knownEdit">שינוי</button></div>
+          <div class="known" id="known" hidden><span><b id="knownName"></b> · <span dir="ltr" id="knownPhone"></span></span><button type="button" class="link" id="knownEdit">שינוי</button></div>
           <div id="idFields">
             <div class="two">
               <div><label for="fName">איך קוראים לך?</label>
@@ -112,7 +110,7 @@
               <div><label for="fPhone">מספר נייד <small>(לזיהוי מהיר בפעם הבאה)</small></label>
               <input id="fPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" required placeholder="050-1234567" maxlength="14"></div>
             </div>
-            <p class="err" id="fNameErr" role="alert" hidden>רק שם, כדי שאליסף יידע מי מגיע 🙂</p>
+            <p class="err" id="fNameErr" role="alert" hidden>רק שם, כדי שאליסף יידע מי מגיע</p>
             <p class="err" id="fPhoneErr" role="alert" hidden>מספר נייד ישראלי, למשל 050-1234567</p>
             <label class="chk"><input type="checkbox" id="fRemember" checked> <span>זכור אותי במכשיר הזה – בפעם הבאה בלי למלא כלום</span></label>
             <label class="chk" id="optInBox"><input type="checkbox" id="fOptIn"> <span>אשמח לקבל תזכורות והטבות בוואטסאפ</span></label>
@@ -121,7 +119,7 @@
           <div id="addonBox"></div>
           <div id="perkBox" role="radiogroup" aria-label="הטבה"></div>
           <div id="bdayBox">
-            <label for="fBdD">יום הולדת 🎁 <small>(לא חובה)</small></label>
+            <label for="fBdD">יום הולדת <small>(לא חובה)</small></label>
             <small class="bd-hint">אליסף ישלח לך ברכה עם הטבה בוואטסאפ לקראת היום. נשמר פעם אחת.</small>
             <div class="two"><select id="fBdD" aria-label="יום"></select><select id="fBdM" aria-label="חודש"></select></div>
             <p class="err" id="fBdErr" role="alert" hidden></p>
@@ -137,7 +135,7 @@
       <!-- אחרי שליחה -->
       <div class="step done" data-panel="4" hidden>
         <div class="check" aria-hidden="true"><svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-15"/></svg></div>
-        <h3>התור נקבע! נתראה ✂️</h3>
+        <h3>התור נקבע</h3>
         <p id="doneTxt"></p>
         <div class="done-acts">
           <a class="btn" id="icsBtn" href="#" download="tor-eliasaf.ics">הוספה ליומן</a>
@@ -152,15 +150,28 @@
   </div>
 </section>
 
+<!-- ===================== עבודות ===================== -->
+<section class="works" id="works" aria-labelledby="worksTitle">
+  <div class="wrap">
+    <div class="sec-head">
+      <h2 id="worksTitle">תיק עבודות</h2>
+    </div>
+    <h3 class="sub">וידאו</h3>
+    <div class="rail reels" id="reels" tabindex="0" aria-label="סרטוני עבודות"></div>
+    <h3 class="sub">תמונות</h3>
+    <div class="rail photos" id="photos" tabindex="0" aria-label="תמונות עבודות"></div>
+    <p id="instaMore"></p>
+  </div>
+</section>
+
 <!-- ===================== מחירון ===================== -->
 <section class="prices" id="prices" aria-labelledby="pricesTitle">
   <div class="wrap">
     <div class="sec-head">
-      <p class="eyebrow">בלי הפתעות בקופה</p>
       <h2 id="pricesTitle">מחירון</h2>
     </div>
-    <div class="price-grid" id="priceGrid"></div>
-    <div class="perks" id="perks"></div>
+    <div class="price-list" id="priceGrid"></div>
+    <ul class="perks" id="perks"></ul>
     <p class="note">אין כפל הנחות ומבצעים – בכל תור תינתן ההטבה המשתלמת ביותר. על מבצעים לא חלות הנחות נוספות.</p>
   </div>
 </section>
@@ -170,8 +181,7 @@
   <div class="sim-track">
     <div class="sim-stick wrap">
       <div class="sim-copy">
-        <p class="eyebrow">גלול ותראה</p>
-        <h2 id="simTitle">משיער פרוע לפייד מושלם</h2>
+        <h2 id="simTitle">מלפני ועד אחרי</h2>
         <ol class="sim-steps" id="simSteps">
           <li>לפני – שיער פרוע וזקן לא מסודר</li>
           <li>מכונה ודירוג הצדדים</li>
@@ -190,26 +200,10 @@
   </div>
 </section>
 
-<!-- ===================== עבודות ===================== -->
-<section class="works" id="works" aria-labelledby="worksTitle">
-  <div class="wrap">
-    <div class="sec-head">
-      <p class="eyebrow">עבודות אמיתיות מהכיסא</p>
-      <h2 id="worksTitle">תיק עבודות</h2>
-    </div>
-    <h3 class="sub">בתנועה</h3>
-    <div class="rail reels" id="reels" tabindex="0" aria-label="סרטוני עבודות"></div>
-    <h3 class="sub">תמונות מהמספרה</h3>
-    <div class="rail photos" id="photos" tabindex="0" aria-label="תמונות עבודות"></div>
-    <p id="instaMore"></p>
-  </div>
-</section>
-
 <!-- ===================== ביקורות ===================== -->
 <section class="reviews" id="reviews" aria-labelledby="revTitle">
   <div class="wrap">
     <div class="sec-head">
-      <p class="eyebrow">בלי פילטרים</p>
       <h2 id="revTitle">מה הלקוחות מספרים</h2>
     </div>
     <div class="rev-grid" id="revGrid"></div>
@@ -221,15 +215,14 @@
 <section class="about" id="about" aria-labelledby="aboutTitle">
   <div class="wrap about-in">
     <div>
-      <p class="eyebrow">פעם ראשונה כאן?</p>
       <h2 id="aboutTitle">נעים להכיר, אני אליסף</h2>
-      <p>בניתי מקום שקט ומדויק לגברים שמעריכים תספורת טובה – בלי רעש, בלי תורים ארוכים ובלי לחץ. לפני שמתחילים יושבים דקה, מבינים בדיוק מה מתאים לך ולשגרה שלך, ויוצאים מרוצים. גם אם זו הפעם הראשונה – תרגיש בבית מהרגע שנכנסת.</p>
+      <p>אני עובד עם לקוח אחד בכל פעם. אם אתה יודע מה אתה רוצה, תראה לי תמונה ונתחיל. אם לא, נחליט יחד לפני שנוגעים בשיער.</p>
       <a class="btn" href="#book" data-goto-book id="aboutCta">קבע תור ראשון</a>
     </div>
     <ol class="expect">
-      <li><b>1</b><div><strong>קובעים באתר</strong><span>בוחרים שירות ושעה פנויה – והתור שלך. בלי לחכות לאישור.</span></div></li>
-      <li><b>2</b><div><strong>דקה של התאמה</strong><span>מדברים על הסגנון, מבנה הראש והשגרה שלך.</span></div></li>
-      <li><b>3</b><div><strong>יוצא מסודר ומוכן</strong><span>גימור מדויק וטיפ איך לסדר את השיער בבית.</span></div></li>
+      <li><b>1</b><div><strong>קובעים באתר</strong><span>בוחרים שירות ושעה פנויה, והתור שלך.</span></div></li>
+      <li><b>2</b><div><strong>מחליטים על התספורת</strong><span>אפשר להביא תמונה או להתייעץ.</span></div></li>
+      <li><b>3</b><div><strong>מסתפרים</strong><span>בסוף מקבלים טיפ איך לסדר את השיער בבית.</span></div></li>
     </ol>
   </div>
 </section>
@@ -238,7 +231,6 @@
 <section class="info" id="info" aria-labelledby="infoTitle">
   <div class="wrap">
     <div class="sec-head">
-      <p class="eyebrow">איך מגיעים</p>
       <h2 id="infoTitle">מיקום, שעות ושאלות</h2>
     </div>
     <div class="info-grid">
