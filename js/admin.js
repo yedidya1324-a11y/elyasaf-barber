@@ -46,7 +46,7 @@
 
   /* ---------------- מצב ---------------- */
   let D = null;           // כל הנתונים
-  const ui = { tab: 'today', cal: t0(), calMode: 'day', fin: 'month', more: 'occ', q: '' };
+  const ui = { tab: 'today', cal: t0(), calMode: 'day', fin: 'month', more: 'occ', q: '', open: {}, dirty: false };
   const charts = {};
   let clientMap = new Map(), stats = null;
 
@@ -148,17 +148,17 @@
   function render() {
     if (!D) return;
     Object.values(charts).forEach(c => c.destroy()); for (const k in charts) delete charts[k];
-    $$('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === ui.tab));
+    $$('.tabs button').forEach(b => { const on = b.dataset.tab === ui.tab; b.classList.toggle('on', on); if (on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
     const low = D.inventory.filter(i => i.qty <= i.min_qty).length;
     $('#moreBadge').hidden = !low; $('#moreBadge').textContent = low;
+    ui.dirty = false;
     ({ today: vToday, cal: vCal, money: vMoney, clients: vClients, more: vMore })[ui.tab]();
   }
+  /** אזור נפתח שזוכר את מצבו גם אחרי רענון */
+  const fold = (k, label, html) => html ? `<details class="fold" data-k="${k}" ${ui.open[k] ? 'open' : ''}><summary>${label}</summary>${html}</details>` : '';
+  const table = (head, rows) => `<div class="tbl"><table><thead><tr>${head.map(h => `<th scope="col">${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr><th scope="row">${r[0]}</th>${r.slice(1).map(v => `<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  const arrow = (a, b, lowGood) => b ? `<span class="${a === b ? 'mute' : (a > b) !== !!lowGood ? 'up' : 'down'}">${a >= b ? '▲' : '▼'} ${Math.abs(pct(a - b, Math.abs(b)))}%</span>` : '<span class="mute">אין נתון קודם</span>';
   const kpi = (label, val, sub = '', cls = '') => `<div class="kpi ${cls}"><span>${label}</span><b>${val}</b>${sub ? `<em>${sub}</em>` : ''}</div>`;
-  const delta = (cur, prev, money = true) => {
-    if (!prev) return '<span class="mute">אין נתון קודם</span>';
-    const d = Math.round(((cur - prev) / Math.abs(prev)) * 100);
-    return `<span class="${d >= 0 ? 'up' : 'down'}">${d >= 0 ? '▲' : '▼'} ${Math.abs(d)}%</span> <span class="mute">מול ${money ? ils(prev) : prev} באותה נקודה בחודש שעבר</span>`;
-  };
 
   function apRow(a, opts = {}) {
     const c = cl(a.client_id), s = new Date(a.start_at), now = new Date();
@@ -166,7 +166,7 @@
     const ns = c && stats.get(c.id)?.noShow;
     return `<div class="ap ${a.status}${isNow ? ' now' : ''}" data-ap="${a.id}">
       <time>${tm(s)}</time>
-      <div class="t"><b>${esc(c ? c.name : 'לקוח מזדמן')}</b>${ns ? ` <span class="tag red">${ns} הברזות</span>` : ''}<small>${esc(a.service_name)} · ${ils(a.price)}${opts.date ? ' · ' + relDay(s) : ''}${a.note ? ' · 📝 ' + esc(a.note) : ''}</small></div>
+      <div class="t"><b>${esc(c ? c.name : 'לקוח מזדמן')}</b>${ns ? ` <span class="tag red">${ns} הברזות</span>` : ''}<small>${esc(a.service_name)} · ${ils(a.price)}${opts.date ? ' · ' + relDay(s) : ''}${a.note ? ' · הערה: ' + esc(a.note) : ''}</small></div>
       <div class="acts">${a.status === 'pending'
         ? `<button class="icon-btn" data-act="done" aria-label="הושלם" title="הושלם">✓</button><button class="icon-btn" data-act="menu" aria-label="פעולות" title="פעולות">⋯</button>`
         : `<span class="st ${a.status}">${STATUS[a.status]}</span><button class="icon-btn" data-act="menu" aria-label="פעולות">⋯</button>`}</div>
@@ -177,6 +177,7 @@
   function vToday() {
     const now = new Date(), today = range('day'), cfg = D.settings;
     const list = D.appointments.filter(a => inR(a.start_at, today) && a.status !== 'cancelled');
+    const left = list.filter(a => a.status === 'pending'), over = list.filter(a => a.status !== 'pending'), tp = tips();
     const m = money(today), occ = occupancy(today);
     const goal = cfg.dailyGoal || 900, prog = Math.min(1, m.inc / goal), C = 2 * Math.PI * 46;
     const next = D.appointments.find(a => a.status === 'pending' && new Date(a.end_at) > now);
@@ -187,31 +188,32 @@
     const missing = D.clients.filter(c => stats.get(c.id)?.missing).length;
     const low = D.inventory.filter(i => i.qty <= i.min_qty);
     view().innerHTML = `
-      <div class="hello"><div><p class="mute small">${heDate(now)}</p><h1>${hello} אליסף ✂️</h1></div>
+      <div class="hello"><div><p class="mute small">${heDate(now)}</p><h1>${hello}, אליסף</h1></div>
         <button class="btn sm ghost" id="wrapBtn">סגירת יום</button></div>
       <div class="card goal">
         <div class="ring"><svg viewBox="0 0 108 108"><circle class="bg" cx="54" cy="54" r="46"/><circle class="fg" cx="54" cy="54" r="46" stroke-dasharray="${C}" stroke-dashoffset="${C}" data-off="${C * (1 - prog)}"/></svg>
           <div><b>${Math.round(prog * 100)}%</b><small>מהיעד</small></div></div>
         <div class="goal-txt"><b style="font-size:22px">${ils(m.inc)} <span class="mute" style="font-size:14px;font-weight:400">מתוך ${ils(goal)}</span></b>
           <span class="mute">${list.filter(a => a.status === 'completed').length} מתוך ${list.length} תורים הושלמו · תפוסה ${occ.pct}%</span>
-          ${prog >= 1 ? '<span class="up">🎉 עברת את יעד היום!</span>' : next ? `<span>הבא: <b>${esc(cl(next.client_id)?.name || 'לקוח')}</b> ${relDay(new Date(next.start_at)) === 'היום' ? 'ב-' + tm(new Date(next.start_at)) : relDay(new Date(next.start_at))}</span>` : '<span class="mute">אין תורים נוספים היום</span>'}</div>
+          ${prog >= 1 ? '<span class="up">עברת את יעד היום!</span>' : next ? `<span>הבא: <b>${esc(cl(next.client_id)?.name || 'לקוח')}</b> ${relDay(new Date(next.start_at)) === 'היום' ? 'ב-' + tm(new Date(next.start_at)) : relDay(new Date(next.start_at))}</span>` : '<span class="mute">אין תורים נוספים היום</span>'}</div>
       </div>
       <div class="cols">
         <div style="display:grid;gap:14px">
-          <section class="card"><h2>התורים של היום <small>${list.length} תורים</small></h2>
-            <div class="appts">${list.length ? list.map(a => apRow(a)).join('') : '<p class="empty">אין תורים היום. זמן טוב לפרסם סטורי 😉</p>'}</div></section>
+          <section class="card"><h2>התורים של היום <small>${left.length ? 'נשארו ' + left.length : list.length ? 'הכול הסתיים' : ''}</small></h2>
+            <div class="appts">${left.map(a => apRow(a)).join('') || (list.length ? '' : '<p class="empty">אין תורים היום. זמן טוב לפרסם סטורי.</p>')}</div>${fold('over', `הסתיימו (${over.length})`, over.length ? `<div class="appts">${over.map(a => apRow(a)).join('')}</div>` : '')}</section>
           ${tomorrow.length ? `<section class="card"><h2>תזכורות למחר <small>${tomorrow.length} תורים</small></h2><div class="list">${tomorrow.map(a => { const c = cl(a.client_id); return c ? `<div class="li"><div><b>${esc(c.name)}</b> <span class="meta">${tm(new Date(a.start_at))} · ${esc(a.service_name)}</span></div><a class="btn sm wa" target="_blank" rel="noopener" href="${wa(c.phone, fill(cfg.templates.reminder, { name: firstName(c.name), time: tm(new Date(a.start_at)), date: 'מחר' }))}">תזכורת</a></div>` : ''; }).join('')}</div></section>` : ''}
         </div>
         <div style="display:grid;gap:14px">
-          ${bdays.length ? `<section class="card"><h2>🎂 ימי הולדת קרובים</h2><div class="list">${bdays.map(c => { const n = daysToBday(c.birthday); return `<div class="li"><div><b>${esc(c.name)}</b> <span class="meta">${n === 0 ? 'היום!' : n === 1 ? 'מחר' : 'בעוד יומיים'}</span></div><a class="btn sm wa" target="_blank" rel="noopener" href="${wa(c.phone, fill(cfg.templates.birthday, { name: firstName(c.name), pct: cfg.birthdayPct || 0, link: SITE_URL }))}">ברכה + הטבה</a></div>`; }).join('')}</div></section>` : ''}
-          ${gaps.length ? `<section class="card"><h2>🕳️ חורים ביומן <small>היום ומחר</small></h2><div class="list">${gaps.slice(0, 4).map(g => `<div class="li"><div><b>${relDay(g.d)} ${g.t}</b> <span class="meta">${g.len} דק׳ פנויות</span></div><button class="btn sm" data-gap="${g.d.toISOString()}|${g.t}">טקסט לסטורי</button></div>`).join('')}</div></section>` : ''}
-          <section class="card"><h2>💡 טיפים חכמים</h2><div class="tips">${tips().slice(0, 4).map(t => `<div class="tip"><i>${t[0]}</i><span>${t[1]}</span></div>`).join('') || '<p class="empty">הכל נראה מצוין 👌</p>'}</div></section>
-          ${missing ? `<button class="card li click" data-goto="clients" style="width:100%;text-align:start;cursor:pointer"><span>💌 <b>${missing}</b> לקוחות קבועים לא חזרו בזמן</span><span class="tag">לרשימה</span></button>` : ''}
-          ${low.length ? `<button class="card li click pulse" data-goto="inv" style="width:100%;text-align:start;cursor:pointer"><span>📦 מלאי נמוך: ${low.map(i => esc(i.name)).join(', ')}</span><span class="tag red">${low.length}</span></button>` : ''}
+          ${bdays.length ? `<section class="card"><h2>ימי הולדת קרובים</h2><div class="list">${bdays.map(c => { const n = daysToBday(c.birthday); return `<div class="li"><div><b>${esc(c.name)}</b> <span class="meta">${n === 0 ? 'היום!' : n === 1 ? 'מחר' : 'בעוד יומיים'}</span></div><a class="btn sm wa" target="_blank" rel="noopener" href="${wa(c.phone, fill(cfg.templates.birthday, { name: firstName(c.name), pct: cfg.birthdayPct || 0, link: SITE_URL }))}">ברכה + הטבה</a></div>`; }).join('')}</div></section>` : ''}
+          ${gaps.length ? `<section class="card"><h2>חורים ביומן <small>היום ומחר</small></h2><div class="list">${gaps.slice(0, 4).map(g => `<div class="li"><div><b>${relDay(g.d)} ${g.t}</b> <span class="meta">${g.len} דק׳ פנויות</span></div><button class="btn sm" data-gap="${g.d.toISOString()}|${g.t}">טקסט לסטורי</button></div>`).join('')}</div></section>` : ''}
+          <section class="card"><h2>טיפים</h2><div class="tips">${tp.slice(0, 2).map(tipRow).join('') || '<p class="empty">אין כרגע טיפים</p>'}</div>${fold('tips', 'עוד טיפים', tp.slice(2).map(tipRow).join(''))}</section>
+          ${missing ? `<button class="card li click" data-goto="clients" style="width:100%;text-align:start;cursor:pointer"><span><b>${missing}</b> לקוחות קבועים לא חזרו בזמן</span><span class="tag">לרשימה</span></button>` : ''}
+          ${low.length ? `<button class="card li click pulse" data-goto="inv" style="width:100%;text-align:start;cursor:pointer"><span>מלאי נמוך: ${low.map(i => esc(i.name)).join(', ')}</span><span class="tag red">${low.length}</span></button>` : ''}
         </div>
       </div>`;
     requestAnimationFrame(() => { const fg = $('.ring .fg'); if (fg) fg.style.strokeDashoffset = fg.dataset.off; });
   }
+  const tipRow = t => `<p class="tip">${t[1]}</p>`;
   function daysToBday(mmdd) {
     const [m, d] = mmdd.split('-').map(Number), now = t0();
     let b = new Date(now.getFullYear(), m - 1, 1); b.setDate(d);
@@ -235,20 +237,20 @@
     const out = [], now = new Date(), cfg = D.settings;
     const cur = money([monthStart(now), addD(t0(), 1)]), prevEnd = new Date(monthStart(now, -1)); prevEnd.setDate(now.getDate() + 1);
     const prev = money([monthStart(now, -1), prevEnd]);
-    if (prev.net && Math.abs(cur.net - prev.net) / Math.abs(prev.net) >= 0.1) out.push(cur.net > prev.net ? ['📈', `הרווח החודש גבוה ב-<b>${pct(cur.net - prev.net, Math.abs(prev.net))}%</b> לעומת אותה נקודה בחודש שעבר. יפה!`] : ['📉', `הרווח החודש נמוך ב-<b>${pct(prev.net - cur.net, Math.abs(prev.net))}%</b> לעומת אותה נקודה בחודש שעבר – אולי להפעיל את רשימת "מתגעגעים".`]);
+    if (prev.net && Math.abs(cur.net - prev.net) / Math.abs(prev.net) >= 0.1) out.push(cur.net > prev.net ? ['', `הרווח החודש גבוה ב-<b>${pct(cur.net - prev.net, Math.abs(prev.net))}%</b> לעומת אותה נקודה בחודש שעבר. יפה!`] : ['', `הרווח החודש נמוך ב-<b>${pct(prev.net - cur.net, Math.abs(prev.net))}%</b> לעומת אותה נקודה בחודש שעבר – אולי להפעיל את רשימת "מתגעגעים".`]);
     // שעות מתות
     const hm = heatmap(); let worst = null;
     Object.entries(hm).forEach(([k, c]) => { if (c.open >= 240) { const p = c.booked / c.open; if (!worst || p < worst.p) worst = { k, p }; } });
-    if (worst && worst.p < 0.4) { const [d, h] = worst.k.split('-').map(Number); out.push(['🕐', `ביום ${DAY[d]} בין ${pad(h)}:00 ל-${pad(h + 1)}:00 התפוסה רק <b>${Math.round(worst.p * 100)}%</b>. אפשר להציע שם "שעה שקטה" בהנחה קטנה – או לסגור אותה.`]); }
+    if (worst && worst.p < 0.4) { const [d, h] = worst.k.split('-').map(Number); out.push(['', `ביום ${DAY[d]} בין ${pad(h)}:00 ל-${pad(h + 1)}:00 התפוסה רק <b>${Math.round(worst.p * 100)}%</b>. אפשר להציע שם "שעה שקטה" בהנחה קטנה – או לסגור אותה.`]); }
     const miss = D.clients.filter(c => stats.get(c.id)?.missing);
-    if (miss.length) { const avg = Math.round(miss.reduce((s, c) => s + (stats.get(c.id).spent / Math.max(1, stats.get(c.id).done.length)), 0) / miss.length); out.push(['💌', `<b>${miss.length}</b> לקוחות קבועים עברו את הקצב הרגיל שלהם. אם רק חצי יחזרו – זה בערך <b>${ils(avg * Math.ceil(miss.length / 2))}</b>.`]); }
+    if (miss.length) { const avg = Math.round(miss.reduce((s, c) => s + (stats.get(c.id).spent / Math.max(1, stats.get(c.id).done.length)), 0) / miss.length); out.push(['', `<b>${miss.length}</b> לקוחות קבועים עברו את הקצב הרגיל שלהם. אם רק חצי יחזרו – זה בערך <b>${ils(avg * Math.ceil(miss.length / 2))}</b>.`]); }
     // שירות פחות רווחי לשעה
     const act = D.services.filter(s => s.active && s.dur > 0 && !s.deal).map(s => ({ s, ph: (s.price / Math.max(s.dur, cfg.slotStep || 30)) * 60 })).sort((a, b) => a.ph - b.ph);
-    if (act.length > 1 && act[0].ph < act[act.length - 1].ph * 0.8) out.push(['💸', `${esc(act[0].s.name)} מכניס <b>${ils(act[0].ph)} לשעה</b> לעומת ${ils(act[act.length - 1].ph)} ב${esc(act[act.length - 1].s.name)}. שווה לשקול העלאת מחיר קטנה.`]);
+    if (act.length > 1 && act[0].ph < act[act.length - 1].ph * 0.8) out.push(['', `${esc(act[0].s.name)} מכניס <b>${ils(act[0].ph)} לשעה</b> לעומת ${ils(act[act.length - 1].ph)} ב${esc(act[act.length - 1].s.name)}. שווה לשקול העלאת מחיר קטנה.`]);
     const last30 = D.appointments.filter(a => inR(a.start_at, [addD(t0(), -30), t0()]) && a.status !== 'cancelled');
     const ns = last30.filter(a => a.status === 'no_show');
-    if (last30.length && ns.length / last30.length > 0.04) out.push(['👻', `<b>${pct(ns.length, last30.length)}%</b> הברזות ב-30 הימים האחרונים (${ils(ns.reduce((s, a) => s + +a.price, 0))} שהלכו). תזכורת בוואטסאפ יום לפני מורידה את זה משמעותית.`]);
-    if (cur.perChair) out.push(['⏱️', `החודש אתה מכניס בממוצע <b>${ils(cur.perChair)}</b> לכל שעה על הכיסא.`]);
+    if (last30.length && ns.length / last30.length > 0.04) out.push(['', `<b>${pct(ns.length, last30.length)}%</b> הברזות ב-30 הימים האחרונים (${ils(ns.reduce((s, a) => s + +a.price, 0))} שהלכו). תזכורת בוואטסאפ יום לפני מורידה את זה משמעותית.`]);
+    if (cur.perChair) out.push(['', `החודש אתה מכניס בממוצע <b>${ils(cur.perChair)}</b> לכל שעה על הכיסא.`]);
     return out;
   }
 
@@ -256,10 +258,10 @@
   function vCal() {
     const d = ui.cal;
     view().innerHTML = `
-      <div class="row" style="justify-content:space-between"><div class="seg" style="flex:0 0 auto;min-width:170px"><button data-cm="day" class="${ui.calMode === 'day' ? 'on' : ''}">יום</button><button data-cm="week" class="${ui.calMode === 'week' ? 'on' : ''}">שבוע</button></div>
-        <div class="row" style="flex:0 0 auto;gap:8px"><button class="btn sm ghost" id="blockBtn">חסימה / חופש</button><button class="btn sm ghost" id="openBtn">פתיחה מיוחדת</button></div></div>
+      <div class="row" style="justify-content:space-between"><div class="seg" style="flex:0 0 auto;min-width:170px"><button data-cm="day" class="${ui.calMode === 'day' ? 'on' : ''}" aria-pressed="${ui.calMode === 'day'}">יום</button><button data-cm="week" class="${ui.calMode === 'week' ? 'on' : ''}" aria-pressed="${ui.calMode === 'week'}">שבוע</button></div>
+        <div class="cal-acts"><button class="btn sm ghost" id="blockBtn">חסימה</button><button class="btn sm ghost" id="openBtn">פתיחה מיוחדת</button></div></div>
       <div class="card"><div class="calnav"><button class="icon-btn" id="calPrev" aria-label="הקודם">→</button><b>${ui.calMode === 'day' ? heDate(d) : 'שבוע ' + shortDate(weekStart(d)) + '–' + shortDate(addD(weekStart(d), 6))}</b><button class="icon-btn" id="calNext" aria-label="הבא">←</button></div>
-        <div style="text-align:center;margin-top:6px"><button class="btn sm ghost" id="calToday">היום</button></div></div>
+        ${(ui.calMode === 'day' ? sameDay(d, new Date()) : sameDay(weekStart(d), weekStart(new Date()))) ? '' : '<div style="text-align:center;margin-top:8px"><button class="btn sm ghost" id="calToday">חזרה להיום</button></div>'}</div>
       <div id="calBody"></div>`;
     ui.calMode === 'day' ? calDay() : calWeek();
   }
@@ -271,7 +273,7 @@
     // ציר זמן: תורים, חסימות ומשבצות פנויות
     const items = [];
     appts.forEach(a => items.push({ t: new Date(a.start_at).getHours() * 60 + new Date(a.start_at).getMinutes(), html: apRow(a) }));
-    blocks.forEach(b => { const s = new Date(b.start_at), e = new Date(b.end_at); items.push({ t: sameDay(s, d) ? s.getHours() * 60 + s.getMinutes() : 0, html: `<div class="blk"><span>${b.kind === 'open' ? '🟢 פתיחה מיוחדת' : '⛔ חסום'} ${sameDay(s, d) ? tm(s) : '00:00'}–${sameDay(e, d) ? tm(e) : '24:00'}${b.note ? ' · ' + esc(b.note) : ''}</span><button class="btn sm ghost" data-delblock="${b.id}">הסרה</button></div>` }); });
+    blocks.forEach(b => { const s = new Date(b.start_at), e = new Date(b.end_at); items.push({ t: sameDay(s, d) ? s.getHours() * 60 + s.getMinutes() : 0, html: `<div class="blk"><span>${b.kind === 'open' ? 'פתיחה מיוחדת' : 'חסום'} ${sameDay(s, d) ? tm(s) : '00:00'}–${sameDay(e, d) ? tm(e) : '24:00'}${b.note ? ' · ' + esc(b.note) : ''}</span><button class="btn sm ghost" data-delblock="${b.id}">הסרה</button></div>` }); });
     const free = U.availability(k, step, { ...ctx, settings: { ...D.settings, leadMinutes: 0 } });
     free.forEach(t => items.push({ t: U.hm(t), html: `<button class="free" data-free="${k}|${t}"><span>${t} · פנוי</span><span>+ קביעה</span></button>` }));
     items.sort((a, b) => a.t - b.t);
@@ -294,36 +296,42 @@
   function vMoney() {
     const r = range(ui.fin), m = money(r);
     const p = money(prevSame(ui.fin)), lbl = { day: 'מול אתמול באותה שעה', week: 'מול שבוע שעבר עד אותו יום', month: 'מול החודש שעבר עד אותו יום' }[ui.fin];
-    const dlt = (a, b) => b ? `<span class="${a >= b ? 'up' : 'down'}">${a >= b ? '▲' : '▼'} ${Math.abs(pct(a - b, Math.abs(b)))}%</span> <span class="mute">${lbl}</span>` : '';
     const cats = {}; m.tx.filter(t => t.kind === 'expense').forEach(t => { cats[t.category] = (cats[t.category] || 0) + +t.amount; });
     const maxCat = Math.max(1, ...Object.values(cats));
+    const txs = m.tx.slice().sort((a, b) => a.at < b.at ? 1 : -1);
+    const txRow = t => `<div class="li"><div><b>${esc(t.category)}</b> <span class="meta">${shortDate(new Date(t.at))} · ${esc(t.method || '')}${t.note ? ' · ' + esc(t.note) : ''}</span></div><div class="row" style="flex:0 0 auto"><span class="amt ${t.kind === 'income' ? 'in' : 'out'}">${t.kind === 'income' ? '+' : '−'}${ils(t.amount)}</span>${t.appointment_id ? '' : `<button class="btn sm ghost" data-deltx="${t.id}">מחיקה</button>`}</div></div>`;
     view().innerHTML = `
-      <div class="seg"><button data-fin="day" class="${ui.fin === 'day' ? 'on' : ''}">היום</button><button data-fin="week" class="${ui.fin === 'week' ? 'on' : ''}">שבוע</button><button data-fin="month" class="${ui.fin === 'month' ? 'on' : ''}">חודש</button></div>
-      <div class="kpis">
-        ${kpi('הכנסות', ils(m.inc), dlt(m.inc, p.inc))}
-        ${kpi('הוצאות', ils(m.exp), dlt(m.exp, p.exp))}
-        ${kpi('רווח נקי', ils(m.net), `${m.inc ? `שולי רווח ${m.margin}% · ` : ''}${dlt(m.net, p.net)}`, 'hero')}
+      <div class="seg"><button data-fin="day" class="${ui.fin === 'day' ? 'on' : ''}" aria-pressed="${ui.fin === 'day'}">היום</button><button data-fin="week" class="${ui.fin === 'week' ? 'on' : ''}" aria-pressed="${ui.fin === 'week'}">שבוע</button><button data-fin="month" class="${ui.fin === 'month' ? 'on' : ''}" aria-pressed="${ui.fin === 'month'}">חודש</button></div>
+      <div class="kpis main">
+        ${kpi('רווח נקי', ils(m.net), arrow(m.net, p.net), 'hero')}
+        ${kpi('הכנסות', ils(m.inc), arrow(m.inc, p.inc))}
+        ${kpi('הוצאות', ils(m.exp), arrow(m.exp, p.exp, true))}
+      </div>
+      <p class="small mute cap">השינוי באחוזים: ${lbl}</p>
+      ${fold('kpi', 'עוד נתונים', `<div class="kpis">
+        ${kpi('רווח מתוך ההכנסות', m.margin + '%')}
         ${kpi('הכנסה לשעת כיסא', ils(m.perChair), 'מתורים שהושלמו')}
         ${kpi('רווח לשעת פתיחה', ils(m.perOpen), 'רווח נקי ÷ שעות שהמספרה פתוחה')}
-        ${kpi('הפסד מהברזות', ils(m.lost), 'לא מנוכה מהרווח – הכנסה שלא נכנסה')}
-      </div>
-      <div class="row"><button class="btn" id="addInc">+ הכנסה</button><button class="btn ghost" id="addExp">+ הוצאה</button><button class="btn ghost" id="csvBtn">ייצוא CSV לרו״ח</button></div>
+        ${kpi('הפסד מהברזות', ils(m.lost), 'הכנסה שלא נכנסה, לא מנוכה מהרווח')}
+      </div>`)}
+      <div class="row"><button class="btn" id="addInc">+ הכנסה</button><button class="btn ghost" id="addExp">+ הוצאה</button><button class="btn ghost" id="csvBtn">ייצוא לרו״ח</button></div>
       <div class="cols">
-        <section class="card"><h2>לפי חודשים <small>הכנסות · הוצאות · רווח</small></h2><div class="chart-box"><canvas id="chMonths"></canvas></div></section>
+        <section class="card"><h2>לפי חודשים</h2><div class="chart-box"><canvas id="chMonths" role="img" aria-label="הכנסות, הוצאות ורווח לפי חודשים. הנתונים בטבלה שמתחת"></canvas></div><div id="tbMonths"></div></section>
         <section class="card"><h2>הוצאות לפי קטגוריה</h2><div class="bars">${Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([c, v]) => `<div class="bar-row"><span>${esc(c)}</span><div class="tr"><i style="width:${pct(v, maxCat)}%"></i></div><b>${ils(v)}</b></div>`).join('') || '<p class="empty">אין הוצאות בתקופה</p>'}</div></section>
       </div>
-      <section class="card"><h2>תנועות <small>${m.tx.length}</small></h2><div class="list">${m.tx.slice().sort((a, b) => a.at < b.at ? 1 : -1).slice(0, 80).map(t => `<div class="li"><div><b>${esc(t.category)}</b> <span class="meta">${shortDate(new Date(t.at))} · ${esc(t.method || '')}${t.note ? ' · ' + esc(t.note) : ''}</span></div><div class="row" style="flex:0 0 auto"><span class="amt ${t.kind === 'income' ? 'in' : 'out'}">${t.kind === 'income' ? '+' : '−'}${ils(t.amount)}</span>${t.appointment_id ? '' : `<button class="icon-btn" data-deltx="${t.id}" aria-label="מחיקה" style="width:36px;height:36px">🗑</button>`}</div></div>`).join('') || '<p class="empty">אין תנועות</p>'}</div></section>`;
+      <section class="card"><h2>תנועות <small>${m.tx.length}</small></h2><div class="list">${txs.slice(0, 10).map(txRow).join('') || '<p class="empty">אין תנועות</p>'}</div>${fold('tx', txs.length > 80 ? 'עוד תנועות (80 האחרונות)' : 'עוד תנועות', txs.length > 10 ? `<div class="list">${txs.slice(10, 80).map(txRow).join('')}</div>` : '')}</section>`;
     if (window.Chart) {
       let months = Array.from({ length: 6 }, (_, i) => monthStart(new Date(), i - 5));
       months = months.filter(ms => D.transactions.some(t => inR(t.at, [ms, monthStart(ms, 1)])));
       const data = months.map(ms => money([ms, monthStart(ms, 1)]));
       charts.m = new Chart($('#chMonths'), {
         data: { labels: months.map(x => MON[x.getMonth()]), datasets: [
-          { type: 'bar', label: 'הכנסות', data: data.map(x => x.inc), backgroundColor: '#C8A24A', borderRadius: 6 },
-          { type: 'bar', label: 'הוצאות', data: data.map(x => x.exp), backgroundColor: '#F8717199', borderRadius: 6 },
-          { type: 'line', label: 'רווח נקי', data: data.map(x => x.net), borderColor: '#4ADE80', backgroundColor: '#4ADE80', tension: .3 }] },
+          { type: 'bar', label: 'הכנסות', data: data.map(x => x.inc), backgroundColor: '#B8892E', borderRadius: 4 },
+          { type: 'bar', label: 'הוצאות', data: data.map(x => x.exp), backgroundColor: '#5B8DEF', borderRadius: 4 },
+          { type: 'line', label: 'רווח נקי', data: data.map(x => x.net), borderColor: '#F4F4F0', backgroundColor: '#F4F4F0', borderWidth: 2, pointRadius: 4 }] },
         options: chartOpts()
       });
+      $('#tbMonths').innerHTML = fold('tbm', 'הנתונים בטבלה', table(['חודש', 'הכנסות', 'הוצאות', 'רווח'], months.map((x, i) => [MON[x.getMonth()], ils(data[i].inc), ils(data[i].exp), ils(data[i].net)])));
     }
   }
   function chartOpts() {
@@ -341,30 +349,34 @@
     };
     const c1 = monthly(cm), c0 = monthly(pm), m1 = money(cm), m0 = money(pm);
     const miss = D.clients.filter(c => stats.get(c.id)?.missing).sort((a, b) => stats.get(b.id).spent - stats.get(a.id).spent);
+    const missRow = c => { const x = stats.get(c.id); return `<div class="li"><div class="click" role="button" tabindex="0" data-client="${c.id}"><b>${esc(c.name)}</b> <span class="meta">${x.since} ימים · בדרך כלל כל ${x.avgGap || '~30'}</span></div>${c.marketing ? `<a class="btn sm wa" target="_blank" rel="noopener" href="${wa(c.phone, fill(D.settings.templates.missYou, { name: firstName(c.name) }))}">הודעה</a>` : '<span class="tag">לא אישר דיוור</span>'}</div>`; };
     const q = ui.q.trim();
     const list = D.clients.filter(c => !q || c.name.includes(q) || c.phone.includes(q.replace(/\D/g, '') || '@'))
       .sort((a, b) => (stats.get(b.id)?.last || 0) - (stats.get(a.id)?.last || 0)).slice(0, 120);
+    const cRow = c => { const x = stats.get(c.id) || {}; return `<div class="li click" role="button" tabindex="0" data-client="${c.id}"><div><b>${esc(c.name)}</b> ${x.noShow ? `<span class="tag red">${x.noShow} הברזות</span>` : ''}${c.blocked ? ' <span class="tag red">חסום</span>' : ''}<div class="meta">${x.last ? 'ביקור אחרון ' + relDay(x.last) : 'עוד לא הגיע'} · ${(x.done || []).length} ביקורים${x.fav ? ' · ' + esc(x.fav) : ''}</div></div><span class="mute">‹</span></div>`; };
     view().innerHTML = `
       <div class="kpis">
-        ${kpi('לקוחות החודש', c1.n, delta(c1.n, c0.n, false), 'hero')}
+        ${kpi('לקוחות החודש', c1.n, arrow(c1.n, c0.n), 'hero')}
         ${kpi('חדשים / חוזרים', `${c1.nw} / ${c1.ret}`, `${pct(c1.ret, c1.n)}% חוזרים`)}
-        ${kpi('הכנסות החודש', ils(m1.inc), delta(m1.inc, m0.inc))}
-        ${kpi('רווח נקי החודש', ils(m1.net), delta(m1.net, m0.net))}
+        ${kpi('הכנסות החודש', ils(m1.inc), arrow(m1.inc, m0.inc))}
+        ${kpi('רווח נקי החודש', ils(m1.net), arrow(m1.net, m0.net))}
       </div>
+      <p class="small mute cap">השינוי באחוזים: מול החודש שעבר עד אותו יום</p>
       <div class="cols">
-        <section class="card"><h2>💌 מתגעגעים אליך <small>עברו את הקצב האישי שלהם</small></h2>
-          <div class="list">${miss.slice(0, 12).map(c => { const x = stats.get(c.id); return `<div class="li"><div class="click" data-client="${c.id}"><b>${esc(c.name)}</b> <span class="meta">${x.since} ימים · בדרך כלל כל ${x.avgGap || '~30'}</span></div>${c.marketing ? `<a class="btn sm wa" target="_blank" rel="noopener" href="${wa(c.phone, fill(D.settings.templates.missYou, { name: firstName(c.name) }))}">הודעה</a>` : '<span class="tag">לא אישר דיוור</span>'}</div>`; }).join('') || '<p class="empty">כולם חוזרים בזמן 💪</p>'}</div></section>
-        <section class="card"><h2>חדשים מול חוזרים <small>6 חודשים</small></h2><div class="chart-box"><canvas id="chClients"></canvas></div></section>
+        <section class="card"><h2>לא חזרו בזמן <small>לפי הקצב של כל לקוח</small></h2>
+          <div class="list">${miss.slice(0, 5).map(missRow).join('') || '<p class="empty">כולם חוזרים בזמן</p>'}</div>${fold('miss', `עוד ${Math.min(miss.length, 30) - 5}`, miss.length > 5 ? `<div class="list">${miss.slice(5, 30).map(missRow).join('')}</div>` : '')}</section>
+        <section class="card"><h2>חדשים מול חוזרים <small>6 חודשים</small></h2><div class="chart-box"><canvas id="chClients" role="img" aria-label="לקוחות חדשים מול חוזרים לפי חודשים. הנתונים בטבלה שמתחת"></canvas></div><div id="tbClients"></div></section>
       </div>
       <section class="card"><h2>כל הלקוחות <small>${D.clients.length}</small></h2>
         <div class="row"><input id="cq" type="search" placeholder="חיפוש לפי שם או טלפון" value="${esc(ui.q)}" aria-label="חיפוש לקוח"><button class="btn ghost" id="addClient" style="flex:0 0 auto">+ לקוח</button></div>
-        <div class="list" id="clist">${list.map(c => { const x = stats.get(c.id) || {}; return `<div class="li click" data-client="${c.id}"><div><b>${esc(c.name)}</b> ${x.noShow ? `<span class="tag red">${x.noShow} הברזות</span>` : ''}${c.blocked ? ' <span class="tag red">חסום</span>' : ''}<div class="meta">${x.last ? 'ביקור אחרון ' + relDay(x.last) : 'עוד לא הגיע'} · ${(x.done || []).length} ביקורים${x.fav ? ' · ' + esc(x.fav) : ''}</div></div><span class="mute">‹</span></div>`; }).join('') || '<p class="empty">לא נמצאו לקוחות</p>'}</div></section>`;
+        <div class="list" id="clist">${list.slice(0, q ? 120 : 15).map(cRow).join('') || '<p class="empty">לא נמצאו לקוחות</p>'}</div>${fold('cl', 'עוד לקוחות', !q && list.length > 15 ? `<div class="list">${list.slice(15).map(cRow).join('')}</div>` : '')}</section>`;
     if (window.Chart) {
       const months = Array.from({ length: 6 }, (_, i) => monthStart(now, i - 5)).filter(ms => D.appointments.some(a => a.status === 'completed' && inR(a.start_at, [ms, monthStart(ms, 1)]))), data = months.map(ms => monthly([ms, monthStart(ms, 1)]));
       charts.c = new Chart($('#chClients'), { type: 'bar', data: { labels: months.map(x => MON[x.getMonth()]), datasets: [
-        { label: 'חדשים', data: data.map(x => x.nw), backgroundColor: '#E2C27A', borderRadius: 6, stack: 's', money: false },
-        { label: 'חוזרים', data: data.map(x => x.ret), backgroundColor: '#C8A24A66', borderRadius: 6, stack: 's', money: false }] },
+        { label: 'חדשים', data: data.map(x => x.nw), backgroundColor: '#5B8DEF', borderColor: '#141418', borderWidth: 1, borderRadius: 4, stack: 's', money: false },
+        { label: 'חוזרים', data: data.map(x => x.ret), backgroundColor: '#B8892E', borderColor: '#141418', borderWidth: 1, borderRadius: 4, stack: 's', money: false }] },
         options: { ...chartOpts(), scales: { ...chartOpts().scales, x: { ...chartOpts().scales.x, stacked: true }, y: { ...chartOpts().scales.y, stacked: true } } } });
+      $('#tbClients').innerHTML = fold('tbc', 'הנתונים בטבלה', table(['חודש', 'חדשים', 'חוזרים'], months.map((x, i) => [MON[x.getMonth()], data[i].nw, data[i].ret])));
     }
     const inp = $('#cq'); inp.addEventListener('input', () => { ui.q = inp.value; const pos = inp.selectionStart; vClients(); const n = $('#cq'); n.focus(); n.setSelectionRange(pos, pos); });
   }
@@ -372,7 +384,7 @@
   /* ================= עוד ================= */
   function vMore() {
     const tabs = [['occ', 'תפוסה'], ['inv', 'מלאי'], ['set', 'הגדרות'], ['acc', 'חשבון']];
-    view().innerHTML = `<div class="seg">${tabs.map(([k, l]) => `<button data-more="${k}" class="${ui.more === k ? 'on' : ''}">${l}</button>`).join('')}</div><div id="moreBody" style="display:grid;gap:14px"></div>`;
+    view().innerHTML = `<div class="seg">${tabs.map(([k, l]) => `<button data-more="${k}" class="${ui.more === k ? 'on' : ''}" aria-pressed="${ui.more === k}">${l}</button>`).join('')}</div><div id="moreBody" style="display:grid;gap:14px"></div>`;
     ({ occ: mOcc, inv: mInv, set: mSet, acc: mAcc })[ui.more]();
   }
   function mOcc() {
@@ -389,15 +401,15 @@
       <section class="card"><h2>מפת חום <small>8 שבועות · שעה × יום</small></h2>
         <div class="heat" style="grid-template-columns:3.2em repeat(${days.length},minmax(34px,1fr))">
           <span></span>${days.map(d => `<span class="h">${DS[d]}</span>`).join('')}
-          ${H.map(h => `<span class="h">${pad(h)}:00</span>${days.map(d => { const c = hm[d + '-' + h]; const p = c && c.open ? Math.round(c.booked / c.open * 100) : null; return `<span class="c" style="background:${col(p)}" title="${DAY[d]} ${pad(h)}:00 – ${p ?? 'סגור'}${p !== null ? '%' : ''}">${p ?? ''}</span>`; }).join('')}`).join('')}
+          ${H.map(h => `<span class="h">${pad(h)}:00</span>${days.map(d => { const c = hm[d + '-' + h]; const p = c && c.open ? Math.round(c.booked / c.open * 100) : null; return `<span class="c" style="background:${col(p)}${p !== null && p < 40 ? ';color:#F4F4F0' : ''}" title="${DAY[d]} ${pad(h)}:00 – ${p ?? 'סגור'}${p !== null ? '%' : ''}">${p ?? ''}</span>`; }).join('')}`).join('')}
         </div>
         <div class="legend">ריק <i style="background:${col(0)}"></i><i style="background:${col(50)}"></i><i style="background:${col(100)}"></i> מלא</div>
-        <p class="small mute">🔥 השעה הכי עמוסה: <b>${nm(best)}</b> · 🧊 הכי שקטה: <b>${nm(worst)}</b></p>
+        <p class="small mute">השעה הכי עמוסה: <b>${nm(best)}</b> · הכי שקטה: <b>${nm(worst)}</b></p>
         <p class="small mute">תפוסה = דקות שנקבעו (כולל הברזות) ÷ דקות שנפתחו לקביעה. זמן חסום ותורים שבוטלו לא נספרים.</p></section>`;
   }
   function mInv() {
     $('#moreBody').innerHTML = `<section class="card"><h2>מלאי מוצרים וציוד <button class="btn sm" id="addItem">+ פריט</button></h2>
-      <div class="list">${D.inventory.map(i => `<div class="li"><div class="click" data-item="${i.id}"><b>${esc(i.name)}</b> ${i.qty <= i.min_qty ? '<span class="tag red">נמוך</span>' : ''}<div class="meta">מינימום ${i.min_qty}${i.sell_price ? ' · מחיר מכירה ' + ils(i.sell_price) : ''}</div></div>
+      <div class="list">${D.inventory.map(i => `<div class="li"><div class="click" role="button" tabindex="0" data-item="${i.id}"><b>${esc(i.name)}</b> ${i.qty <= i.min_qty ? '<span class="tag red">נמוך</span>' : ''}<div class="meta">מינימום ${i.min_qty}${i.sell_price ? ' · מחיר מכירה ' + ils(i.sell_price) : ''}</div></div>
         <div class="qty"><button class="icon-btn" data-q="${i.id}|-1" aria-label="הורדה">−</button><b>${i.qty}</b><button class="icon-btn" data-q="${i.id}|1" aria-label="הוספה">+</button></div></div>`).join('') || '<p class="empty">אין פריטים</p>'}</div></section>`;
   }
   function mSet() {
@@ -429,7 +441,7 @@
   }
   function mAcc() {
     $('#moreBody').innerHTML = `<section class="card"><h2>חשבון</h2>
-      <p>${REPO.mode === 'demo' ? '🧪 <b>מצב הדגמה</b> – נתונים לדוגמה שנשמרים רק בדפדפן הזה. לחיבור לענן: README ← "חיבור Supabase".' : '☁️ <b>מחובר לענן</b> – כל שינוי מסתנכרן מיד בין הטלפון למחשב.'}</p>
+      <p>${REPO.mode === 'demo' ? '<b>מצב הדגמה</b> – נתונים לדוגמה שנשמרים רק בדפדפן הזה. לחיבור לענן: README ← "חיבור Supabase".' : '<b>מחובר לענן</b> – כל שינוי מסתנכרן מיד בין הטלפון למחשב.'}</p>
       <div class="acts" style="display:grid;gap:10px">
         <a class="btn ghost" href="../" target="_blank" rel="noopener">פתיחת אתר הלקוחות</a>
         ${REPO.mode === 'demo' ? '<button class="btn ghost" id="resetDemo">איפוס נתוני ההדגמה</button>' : ''}
@@ -440,16 +452,17 @@
   /* ================= גיליונות פעולה ================= */
   function sheet(html, onMount) {
     const old = $('#sheetBody'), nb = old.cloneNode(false); old.replaceWith(nb); // מאזינים ישנים לא נשארים
+    if ($('#sheet').hidden) ui.back = document.activeElement;
     nb.innerHTML = html; $('#sheet').hidden = false;
     const f = $('#sheetBody input, #sheetBody select, #sheetBody button'); if (f && matchMedia('(min-width:700px)').matches) f.focus();
     if (onMount) onMount($('#sheetBody'));
   }
-  const closeSheet = () => { $('#sheet').hidden = true; $('#sheetBody').innerHTML = ''; };
+  const closeSheet = () => { $('#sheet').hidden = true; $('#sheetBody').innerHTML = ''; if (ui.back && ui.back.isConnected) ui.back.focus({ preventScroll: true }); };
 
   function apMenu(a) {
     const c = cl(a.client_id), s = new Date(a.start_at), cfg = D.settings, vars = { name: firstName(c?.name), date: relDay(s), time: tm(s) };
     sheet(`<h3>${esc(c ? c.name : 'לקוח מזדמן')}</h3><p class="mute">${esc(a.service_name)} · ${heDate(s)} ${tm(s)} · ${ils(a.price)} · <span class="st ${a.status}">${STATUS[a.status]}</span></p>
-      ${a.note ? `<p>📝 ${esc(a.note)}</p>` : ''}
+      ${a.note ? `<p>הערה: ${esc(a.note)}</p>` : ''}
       <div class="acts">
         ${a.status === 'pending' ? `<button class="btn ok" data-a="done">✓ הושלם (קופה)</button>` : ''}
         ${c ? `<a class="btn wa" target="_blank" rel="noopener" href="${wa(c.phone, fill(cfg.templates.confirm, vars))}">אישור בוואטסאפ</a>` : ''}
@@ -577,7 +590,7 @@
       ${id ? `<div class="row" style="margin:6px 0 4px"><a class="btn wa sm" target="_blank" rel="noopener" href="${wa(c.phone, '')}">וואטסאפ</a><a class="btn ghost sm" href="tel:${esc(c.phone)}">חיוג</a><span class="mute" dir="ltr">${esc(c.phone)}</span></div>
       <div class="kpis" style="margin-top:10px">${kpi('ביקורים', x.done.length)}${kpi('סה״כ הוציא', ils(x.spent || 0))}${kpi('קצב', x.avgGap ? 'כל ' + x.avgGap + ' ימים' : '—')}${kpi('אחרון', x.last ? relDay(x.last) : '—')}${kpi('שירות אהוב', esc(x.fav || '—'))}${kpi('הברזות', x.noShow, x.noShow ? 'הפסד ' + ils(D.appointments.filter(a => a.client_id === id && a.status === 'no_show').reduce((s, a) => s + +a.price, 0)) : '')}</div>` : ''}
       <div class="grid2"><div><label for="ccName">שם</label><input id="ccName" value="${esc(c.name)}"></div><div><label for="ccPhone">טלפון</label><input id="ccPhone" type="tel" dir="ltr" value="${esc(c.phone)}"></div></div>
-      <label for="ccFormula">✂️ נוסחת התספורת</label><textarea id="ccFormula" placeholder="למשל: דירוג 0.5–1.5 בצדדים, מספריים למעלה, קו זקן טבעי">${esc(c.formula)}</textarea>
+      <label for="ccFormula">נוסחת התספורת</label><textarea id="ccFormula" placeholder="למשל: דירוג 0.5–1.5 בצדדים, מספריים למעלה, קו זקן טבעי">${esc(c.formula)}</textarea>
       <label for="ccNotes">הערות פרטיות</label><textarea id="ccNotes">${esc(c.notes)}</textarea>
       <label>יום הולדת</label><div class="grid2"><select id="ccBd"><option value="">יום</option>${Array.from({ length: 31 }, (_, i) => `<option ${+bd === i + 1 ? 'selected' : ''} value="${pad(i + 1)}">${i + 1}</option>`).join('')}</select><select id="ccBm"><option value="">חודש</option>${MON.map((m, i) => `<option ${+bm === i + 1 ? 'selected' : ''} value="${pad(i + 1)}">${m}</option>`).join('')}</select></div>
       <label class="row" style="color:var(--ink);gap:8px;flex-wrap:nowrap"><input type="checkbox" id="ccMk" ${c.marketing ? 'checked' : ''}> <span>הסכים לקבל הודעות והטבות</span></label>
@@ -606,7 +619,7 @@
       setTimeout(() => $('#txAmt').focus(), 50);
       $('#txGo').addEventListener('click', async e => {
         const amt = +$('#txAmt').value; if (!(amt > 0)) return toast('הכנס סכום');
-        const d = U.fromKey($('#txDate').value); d.setHours(12);
+        const now = new Date(); let d = U.fromKey($('#txDate').value); if (sameDay(d, now)) d = now; else d.setHours(12);
         const r = await REPO.addTx({ kind, category: st.cat, amount: amt, method: st.m, at: d.toISOString(), note: $('#txNote').value });
         if (!r.ok) return toast('שגיאה'); if (kind === 'income') plus(amt, e.currentTarget); closeSheet(); await reload();
       });
@@ -643,9 +656,9 @@
     const pend = list.filter(a => a.status === 'pending' && new Date(a.end_at) < new Date());
     sheet(`<div class="wrap-up"><p class="mute">${heDate(new Date())}</p><div class="big">${ils(m.inc)}</div><p>הכנסות היום</p>
       <div class="kpis">${kpi('תספורות', list.filter(a => a.status === 'completed').length)}${kpi('הברזות', list.filter(a => a.status === 'no_show').length)}${kpi('רווח נקי היום', ils(m.net))}</div>
-      ${pend.length ? `<p class="down">⚠️ ${pend.length} תורים שעברו עדיין מסומנים "ממתין" – כדאי לסמן אותם.</p>` : ''}
+      ${pend.length ? `<p class="down">${pend.length} תורים שעברו עדיין מסומנים "ממתין" – כדאי לסמן אותם.</p>` : ''}
       <p>${nextA ? `התור הראשון הבא: <b>${relDay(new Date(nextA.start_at))} ב-${tm(new Date(nextA.start_at))}</b> – ${esc(cl(nextA.client_id)?.name || '')}` : 'אין עדיין תורים קדימה.'}</p>
-      <p style="font-size:22px">${m.inc >= (D.settings.dailyGoal || 900) ? 'יום חזק! 👊' : 'יום טוב. מחר עוד אחד ✂️'}</p>
+      <p style="font-size:22px">${m.inc >= (D.settings.dailyGoal || 900) ? 'יום חזק! ' : 'יום טוב. מחר עוד אחד '}</p>
       <button class="btn ghost" data-close>סגירה</button></div>`);
   }
   function exportCsv() {
@@ -685,9 +698,10 @@
     const btn = $('#saveSet'); btn.disabled = true;
     const rs = await Promise.all([REPO.saveSettings(c), ...svcRows.map(s => REPO.saveService(s))]);
     btn.disabled = false;
-    if (rs.every(r => r.ok)) { toast('ההגדרות נשמרו – האתר מתעדכן מיד'); await reload(); } else toast('חלק מהשינויים לא נשמרו');
+    if (rs.every(r => r.ok)) { ui.dirty = false; toast('ההגדרות נשמרו – האתר מתעדכן מיד'); await reload(); } else toast('חלק מהשינויים לא נשמרו');
   }
   function addService() {
+    if (ui.dirty) return toast('קודם שומרים את השינויים');
     sheet(`<h3>שירות חדש</h3><label for="nsName">שם</label><input id="nsName"><div class="grid2"><div><label for="nsPrice">מחיר ₪</label><input id="nsPrice" type="number"></div><div><label for="nsDur">משך (דק׳)</label><input id="nsDur" type="number" value="30"></div></div>
       <label for="nsDesc">תיאור קצר</label><input id="nsDesc"><div class="acts"><button class="btn big" id="nsGo">הוספה</button></div>`, () => {
       $('#nsGo').addEventListener('click', async () => {
@@ -699,8 +713,13 @@
   }
 
   /* ================= אירועים ================= */
+  const leave = () => !ui.dirty || confirm('יש שינויים שלא נשמרו. לצאת בלי לשמור?');
   function bind() {
-    $('.tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b) return; ui.tab = b.dataset.tab; render(); scrollTo(0, 0); $('#view').focus({ preventScroll: true }); });
+    $('#view').addEventListener('input', () => { if (ui.tab === 'more' && ui.more === 'set') ui.dirty = true; });
+    $('#view').addEventListener('toggle', e => { if (e.target.dataset.k) ui.open[e.target.dataset.k] = e.target.open; }, true);
+    $('#view').addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[role=button]')) { e.preventDefault(); e.target.click(); } });
+    addEventListener('beforeunload', e => { if (ui.dirty) e.preventDefault(); });
+    $('.tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (!b || !leave()) return; ui.tab = b.dataset.tab; render(); scrollTo(0, 0); $('#view').focus({ preventScroll: true }); });
     $('#quickAdd').addEventListener('click', () => newAppt());
     $('#sheet').addEventListener('click', e => { if (e.target.closest('[data-close]')) closeSheet(); });
     addEventListener('keydown', e => { if (e.key === 'Escape' && !$('#sheet').hidden) closeSheet(); });
@@ -716,8 +735,8 @@
       if (q('[data-cm]')) { ui.calMode = q('[data-cm]').dataset.cm; return render(); }
       if (q('[data-day]') && ui.tab === 'cal') { ui.cal = new Date(q('[data-day]').dataset.day); ui.calMode = 'day'; return render(); }
       if (q('[data-fin]')) { ui.fin = q('[data-fin]').dataset.fin; return render(); }
-      if (q('[data-more]')) { ui.more = q('[data-more]').dataset.more; return render(); }
-      if (q('[data-deltx]')) { const b = q('[data-deltx]'); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = '?'; return; } await REPO.deleteTx(b.dataset.deltx); return reload(); }
+      if (q('[data-more]')) { if (!leave()) return; ui.more = q('[data-more]').dataset.more; return render(); }
+      if (q('[data-deltx]')) { const b = q('[data-deltx]'); if (!b.dataset.sure) { b.dataset.sure = 1; b.textContent = 'בטוח?'; return; } await REPO.deleteTx(b.dataset.deltx); return reload(); }
       if (q('[data-item]')) return itemSheet(q('[data-item]').dataset.item);
       if (q('[data-q]')) { const [id, d] = q('[data-q]').dataset.q.split('|'); const it = D.inventory.find(x => x.id === id); await REPO.saveItem({ ...it, qty: Math.max(0, it.qty + +d) }); return reload(); }
       const id = t.closest('button, a')?.id;
@@ -740,6 +759,7 @@
     $('#sync').classList.remove('wait');
     if (!r.ok) { toast('בעיה בטעינת הנתונים'); return; }
     D = r; index();
+    if (ui.dirty) return; /* באמצע עריכת הגדרות */
     const y = scrollY; render(); scrollTo(0, y);
   }
   async function start() {
@@ -761,7 +781,7 @@
     }
     $('#app').hidden = false; bind(); await reload();
     REPO.subscribe(() => reload());
-    setInterval(() => { if (!document.hidden && $('#sheet').hidden) render(); }, 60000); // "עכשיו" מתעדכן
+    setInterval(() => { if (!document.hidden && $('#sheet').hidden && (ui.tab === 'today' || ui.tab === 'cal')) render(); }, 60000); // "עכשיו" מתעדכן
   }
   start();
 })();
