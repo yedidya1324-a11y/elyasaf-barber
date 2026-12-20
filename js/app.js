@@ -484,7 +484,39 @@
   }
 
   /* ===================== פס תחתון + חשיפה ===================== */
+  /* שורות נגללות: בלי פס גלילה. בטלפון מחליקים, במחשב יש חצים */
+  function initScrollers() {
+    const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    ['#reels', '#photos', '#days'].forEach(sel => {
+      const el = $(sel);
+      const box = document.createElement('div');
+      box.className = 'scroller';
+      el.before(box); box.append(el);
+      const btn = (cls, label, d) => {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'arr ' + cls; b.setAttribute('aria-label', label);
+        b.innerHTML = `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+        return b;
+      };
+      const prev = btn('prev', 'הקודמים', 'M9 5l7 7-7 7'), next = btn('next', 'הבאים', 'M15 5l-7 7 7 7');
+      el.before(prev); el.after(next);
+      const go = k => el.scrollBy({ left: k * el.clientWidth * .8, behavior: calm ? 'auto' : 'smooth' });
+      prev.onclick = () => go(1);
+      next.onclick = () => go(-1); /* ימין לשמאל: קדימה = שמאלה */
+      const upd = () => {
+        const max = el.scrollWidth - el.clientWidth, x = Math.abs(el.scrollLeft);
+        box.classList.toggle('fits', max < 4);
+        prev.disabled = x < 4; next.disabled = x > max - 4;
+      };
+      el.addEventListener('scroll', upd, { passive: true });
+      new ResizeObserver(upd).observe(el);
+      new MutationObserver(upd).observe(el, { childList: true });
+      upd();
+    });
+  }
+
   function initDockAndReveal() {
+    initScrollers();
     if (!('IntersectionObserver' in window)) { $$('.reveal').forEach(e => e.classList.add('in')); return; }
     const dock = $('#dock');
     new IntersectionObserver(es => es.forEach(e => dock.classList.toggle('hide', e.isIntersecting)), { threshold: 0.25 }).observe($('#wizard'));
