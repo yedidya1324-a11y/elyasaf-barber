@@ -30,7 +30,7 @@
   const hasWa = waNum.length >= 11 && !/^9725?0{6,}$/.test(waNum);
   const hasPhone = /[1-9]/.test(String(S.phone || '').replace(/\D/g, '').slice(3));
   const isDemo = REPO.mode === 'demo';
-  const cancelTxt = v => String(v || '').replace('{cancel}', S.cancelHours ?? 3);
+  const cancelTxt = v => String(v || '').replace('{cancel}', S.cancelHours ?? 3).replace('{wa}', hasWa ? ', או בהודעת וואטסאפ לאליסף' : '');
   const waA = (text, label) => hasWa ? `<a href="${waLink(text)}" target="_blank" rel="noopener">${label}</a>` : label;
   const toElisaf = hasWa ? 'כתוב לאליסף בוואטסאפ' : 'פנה לאליסף';
 
@@ -104,13 +104,16 @@
   }
 
   /* ===================== HERO ===================== */
-  function renderHero() {
-    $('#heroEyebrow').textContent = (S.tagline || 'מספרה לגברים') + (S.city ? ' · ' + S.city : '');
-    const b = [];
+  function renderBadges() {
+    const b = [], main = services.find(s => s.popular) || services[0];
     if (S.rating) b.push(`<li><b>★ ${esc(S.rating)}</b> בגוגל${S.reviewsCount ? ` (${esc(S.reviewsCount)} ביקורות)` : ''}</li>`);
-    b.push('<li>לקוח אחד בכל פעם</li>');
+    if (main) b.push(`<li>${esc(main.name)} <b>₪${main.price}</b></li>`);
     if (S.firstVisitPct && !(getMe() || {}).count) b.push(`<li><b>${S.firstVisitPct}%</b> הנחה לתור ראשון</li>`);
     $('#badges').innerHTML = b.join('');
+  }
+  function renderHero() {
+    $('#heroEyebrow').textContent = (S.tagline || 'מספרה לגברים') + (S.city ? ' · ' + S.city : '');
+    renderBadges();
     renderNext();
     const q = waLink('היי אליסף, יש לי שאלה 🙂');
     $('#heroWa').href = q; $('#dockWa').href = q;
@@ -136,7 +139,7 @@
   function go(n, scroll) {
     st.step = n;
     $$('[data-panel]').forEach(p => (p.hidden = +p.dataset.panel !== n));
-    $$('.progress li').forEach(li => { const k = +li.dataset.step; li.classList.toggle('on', k === Math.min(n, 3)); li.classList.toggle('done', k < n); });
+    $$('.progress li').forEach(li => { const k = +li.dataset.step; li.classList.toggle('on', k === Math.min(n, 3)); li.classList.toggle('done', k < n); if (k === n) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current'); });
     if (n === 2) renderDays();
     if (n === 3) renderConfirm();
     if (scroll) $('#wizard').scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'start' });
@@ -168,7 +171,7 @@
       if (k === st.date && n) selValid = true;
       const lbl = i === 0 ? 'היום' : i === 1 ? 'מחר' : DAY_SHORT[d.getDay()];
       out.push(`<button type="button" class="day" role="radio" data-k="${k}" ${n ? '' : 'disabled'} aria-label="${esc(heDate(d))}${n ? '' : full ? ' – מלא' : ' – סגור'}">
-        <small>${lbl}</small><b>${d.getDate()}</b><em>${n ? n + ' פנויות' : full ? 'מלא' : 'סגור'}</em></button>`);
+        <small>${lbl}</small><b>${d.getDate()}</b><em>${n ? (n === 1 ? 'פנויה אחת' : n + ' פנויות') : full ? 'מלא' : 'סגור'}</em></button>`);
     }
     $('#days').innerHTML = out.join('');
     if (!selValid) { st.date = firstAvail; st.time = null; }
@@ -225,7 +228,7 @@
       $('#addonBox').innerHTML = addons.map(a => `<label class="chk"><input type="checkbox" value="${esc(a.id)}"> <span>${esc(a.name)}</span><span class="pr">+₪${a.price}</span></label>`).join('');
       const pk = PERKS();
       $('#perkBox').innerHTML = s.deal || !pk.length ? '' :
-        [{ id: '', label: 'בלי הטבה' }, ...pk].map((x, i) => `<label class="chk"><input type="radio" name="perk" value="${x.id}" ${i === 0 ? 'checked' : ''}> <span>${esc(x.label)}</span>${x.pct ? `<span class="pr">${x.pct}% הנחה</span>` : ''}</label>`).join('');
+        '<p class="perk-t">מגיעה לך הטבה?</p>' + [{ id: '', label: 'בלי הטבה' }, ...pk].map((x, i) => `<label class="chk"><input type="radio" name="perk" value="${x.id}" ${i === 0 ? 'checked' : ''}> <span>${esc(x.label)}</span>${x.pct ? `<span class="pr">${x.pct}% הנחה</span>` : ''}</label>`).join('');
     }
     $('#reassure').textContent = cancelTxt(S.reassure);
     /* יום הולדת: מוזן פעם אחת; אחר כך שמור */
@@ -235,7 +238,8 @@
       $('#fBdM').innerHTML = '<option value="">חודש</option>' + MONTHS.map((m, i) => `<option value="${pad(i + 1)}">${m}</option>`).join('');
     }
     $('#bdayBox').hidden = !!(me && me.birthday); $('#fBdErr').hidden = true;
-    $('#privacy').textContent = 'השם והנייד נשמרים אצל אליסף לתיאום תורים בלבד. להסרה – פנייה לאליסף.';
+    $('#moreTxt').innerHTML = (me && me.birthday ? 'הערה לאליסף' : `יום הולדת${S.birthdayPct ? ` (${S.birthdayPct}% הנחה)` : ''} והערה`) + ' <small>לא חובה</small>';
+    $('#privacy').innerHTML = 'השם והנייד נשמרים אצל אליסף לניהול התורים. <a href="privacy.html" target="_blank">פרטיות</a>';
     fillIdentity();
     renderSummary(); renderSendBtns();
   }
@@ -291,7 +295,11 @@
     perk_first: 'הטבת "פעם ראשונה" היא רק לביקור הראשון. בחר "בלי הטבה" וקבע שוב',
     perk_bday: 'הטבת יום הולדת ניתנת פעם בשנה, עד 3 ימים מיום ההולדת שנשמר.'
   };
-  const mark = (sel, bad) => bad ? $(sel).setAttribute('aria-invalid', 'true') : $(sel).removeAttribute('aria-invalid');
+  const mark = (sel, bad) => {
+    const i = $(sel), e = $(sel + 'Err'); e.hidden = !bad;
+    if (bad) { i.setAttribute('aria-invalid', 'true'); i.setAttribute('aria-describedby', e.id); } else { i.removeAttribute('aria-invalid'); i.removeAttribute('aria-describedby'); }
+  };
+  const bdErr = why => { $('#bdayBox').hidden = false; $('#moreBox').open = true; $('#fBdErr').textContent = why; $('#fBdErr').hidden = false; $('#fBdD').focus(); };
   /** קביעת התור בפועל */
   async function submitBooking() {
     if (st.busy) return;
@@ -299,16 +307,18 @@
     const badName = !x.name, badPhone = !validPhone(x.phone);
     if (badName || badPhone) {
       st.editId = true; fillIdentity();
-      mark('#fName', badName); $('#fNameErr').hidden = !badName;
-      mark('#fPhone', badPhone); $('#fPhoneErr').hidden = !badPhone;
+      mark('#fName', badName);
+      mark('#fPhone', badPhone);
       (badName ? $('#fName') : $('#fPhone')).focus(); return;
     }
     /* בדיקת זכאות להטבה לפני השליחה (השרת בודק שוב) */
     const pk0 = perk(), me0 = getMe() || {};
     const bday = me0.birthday || ($('#fBdD').value && $('#fBdM').value ? $('#fBdM').value + '-' + $('#fBdD').value : '');
+    const bD = +$('#fBdD').value, bM = +$('#fBdM').value;
+    if (!me0.birthday && (bD || bM) && (!bD || !bM || bD > new Date(2024, bM, 0).getDate())) { bdErr('בחר יום וחודש של תאריך קיים, או השאר את שניהם ריקים.'); return; }
     if (pk0 && pk0.id === 'bday') {
       const why = !bday ? 'כדי לקבל הטבת יום הולדת – בחר את תאריך יום ההולדת.' : REPO.util.bdayDiff(at(st.date, st.time), bday) > 3 ? 'הטבת יום הולדת חלה רק עד 3 ימים מיום ההולדת שלך.' : '';
-      if (why) { $('#bdayBox').hidden = false; $('#fBdErr').textContent = why; $('#fBdErr').hidden = false; $('#fBdD').focus(); return; }
+      if (why) { bdErr(why); return; }
     }
     const btn = $('#bookBtn'); st.busy = true; btn.disabled = true; btn.textContent = 'קובע את התור…';
     const pk = perk();
@@ -318,7 +328,7 @@
     if (!r || !r.ok) {
       const why = (r && r.reason) || 'net';
       $('#sendHint').className = 'err'; $('#sendHint').textContent = FAIL[why] || FAIL.net;
-      if (why === 'perk_bday') { $('#bdayBox').hidden = false; $('#fBdErr').textContent = FAIL.perk_bday; $('#fBdErr').hidden = false; }
+      if (why === 'perk_bday') bdErr(FAIL.perk_bday);
       if (why === 'taken') { toast(FAIL.taken); await loadAvail(); st.time = null; go(2, true); renderNext(); }
       return;
     }
@@ -356,16 +366,16 @@
     $('#days').addEventListener('click', e => { const b = e.target.closest('.day'); if (!b || b.disabled) return; st.date = b.dataset.k; st.time = null; $$('.day').forEach(x => x.setAttribute('aria-checked', x === b)); renderSlots(); });
     $('#slots').addEventListener('click', e => { const b = e.target.closest('.slot'); if (!b) return; st.time = b.dataset.t; $$('.slot').forEach(x => x.setAttribute('aria-checked', x === b)); setTimeout(() => go(3, true), reduce ? 0 : 160); });
     $$('[data-back]').forEach(b => b.addEventListener('click', () => go(+b.dataset.back, true)));
-    $('#bookForm').addEventListener('change', e => { if (e.target.matches('input[type=checkbox], input[type=radio]')) renderSummary(); });
-    $('#fName').addEventListener('input', () => { $('#fName').removeAttribute('aria-invalid'); $('#fNameErr').hidden = true; });
-    $('#fPhone').addEventListener('input', () => { $('#fPhone').removeAttribute('aria-invalid'); $('#fPhoneErr').hidden = true; });
+    $('#bookForm').addEventListener('change', e => { if (e.target.matches('input[type=checkbox], input[type=radio]')) renderSummary(); if (e.target.value === 'bday' && !$('#bdayBox').hidden) $('#moreBox').open = true; if (e.target.matches('#fBdD, #fBdM')) $('#fBdErr').hidden = true; });
+    $('#fName').addEventListener('input', () => mark('#fName', false));
+    $('#fPhone').addEventListener('input', () => mark('#fPhone', false));
     $('#knownEdit').addEventListener('click', () => { st.editId = true; fillIdentity(); $('#fName').focus(); });
     $('#bookForm').addEventListener('submit', e => { e.preventDefault(); submitBooking(); });
     $('#cancelBtn').addEventListener('click', async e => { const b = myBookings().find(x => st.lastBooking && x.id === st.lastBooking.id); if (!b) { toast('התור כבר לא פעיל'); return; } if (await cancelBooking(b, e.currentTarget)) go(1, true); });
     $('#slots').addEventListener('click', e => { if (e.target.id === 'retryLoad') loadAvail().then(() => { renderDays(); renderNext(); }); });
     $('#again').addEventListener('click', () => {
       st.svc = null; st.time = null;
-      $('#bookForm').reset(); st.boxesFor = null; st.editId = false; $$('#bookForm [aria-invalid]').forEach(i => i.removeAttribute('aria-invalid')); $('#fNameErr').hidden = $('#fPhoneErr').hidden = true;
+      $('#bookForm').reset(); st.boxesFor = null; st.editId = false; mark('#fName', false); mark('#fPhone', false); $('#moreBox').open = false;
       renderSvcPick(); go(1, true);
     });
     /* מקלדת: חיצים בתוך קבוצות הבחירה */
@@ -401,10 +411,17 @@
     if (!('IntersectionObserver' in window)) { $$('#reels video').forEach(setPoster); return; }
     const pio = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { setPoster(e.target); pio.unobserve(e.target); } }), { rootMargin: '600px' });
     $$('#reels video').forEach(v => pio.observe(v));
-    if (reduce) return;
+    const mb = $('#motionBtn');
+    if (reduce) { mb.hidden = true; return; }
+    let still = false;
+    mb.addEventListener('click', () => {
+      still = !still; document.documentElement.classList.toggle('still', still);
+      mb.textContent = still ? 'הפעלת התנועה' : 'עצירת התנועה';
+      $$('#reels video').forEach(v => still ? v.pause() : v.dataset.in && v.play().catch(() => {}));
+    });
     const io = new IntersectionObserver(es => es.forEach(e => {
       const v = e.target;
-      if (e.isIntersecting && e.intersectionRatio > 0.6) { v.play().catch(() => {}); } else v.pause();
+      if (e.isIntersecting && e.intersectionRatio > 0.6) { v.dataset.in = '1'; if (!still) v.play().catch(() => {}); } else { delete v.dataset.in; v.pause(); }
     }), { threshold: [0, 0.6, 1] });
     $$('#reels video').forEach(v => io.observe(v));
   }
@@ -453,7 +470,7 @@
 
   function renderHoursOnly() {
     const td = new Date().getDay();
-    $('#hours').innerHTML = (S.hours || []).map((h, i) => `<tr class="${i === td ? 'today' : ''}"><td>${DAY_FULL[i]}${i === td ? ' (היום)' : ''}</td><td class="${h ? '' : 'off'}">${rangeTxt(h)}</td></tr>`).join('');
+    $('#hours').innerHTML = (S.hours || []).map((h, i) => `<tr class="${i === td ? 'today' : ''}"><th scope="row">${DAY_FULL[i]}${i === td ? ' (היום)' : ''}</th><td class="${h ? '' : 'off'}">${rangeTxt(h)}</td></tr>`).join('');
     const ls = liveStatus(), el = $('#liveStatus'); el.textContent = ls.txt; el.className = 'live ' + (ls.open ? 'open' : 'closed');
   }
 
@@ -538,13 +555,16 @@
   /* ===================== אתחול ===================== */
   renderHero(); renderSvcPick(); bindWizard(); renderPrices(); renderWorks(); renderReviews(); renderInfo(); initSim(); initDockAndReveal(); jsonLd();
   /* טעינת התורים האמיתיים ועדכון כל מה שתלוי בהם */
+  const sig = () => JSON.stringify([dkey(new Date()), services, st.svc, Array.from({ length: S.daysAhead || 14 }, (_, i) => slotsFor(addDays(today0(), i), durOf(svcById(st.svc))))]);
+  let lastSig = '';
   const afterLoad = first => {
+    lastSig = sig();
     renderSvcPick(); renderNext(); renderHoursOnly();
-    if (first) { renderPrices(true); renderFaq(); }
+    if (first) { renderPrices(true); renderFaq(); renderBadges(); }
     if (st.step === 2) renderDays();
   };
   loadAvail().then(() => afterLoad(true));
-  const refresh = () => loadAvail().then(() => afterLoad(false));
+  const refresh = () => loadAvail().then(() => { if (sig() !== lastSig) afterLoad(false); });
   setInterval(() => { const ls = liveStatus(), el = $('#liveStatus'); el.textContent = ls.txt; el.className = 'live ' + (ls.open ? 'open' : 'closed'); refresh(); }, 60000);
   document.addEventListener('visibilitychange', () => { if (!document.hidden) refresh(); });
 })();

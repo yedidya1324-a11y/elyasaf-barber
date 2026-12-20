@@ -91,8 +91,8 @@
       <div class="step" data-panel="2" hidden>
         <div class="step-head"><button class="back" type="button" data-back="1">→ חזרה</button><h3>מתי נוח לך?</h3></div>
         <div class="days" id="days" role="radiogroup" aria-label="בחירת יום"></div>
-        <p class="day-title" id="dayTitle"></p>
-        <p class="hint" id="slotHint">אלה השעות הפנויות באמת – בחירה כאן שומרת לך את התור.</p>
+        <p class="day-title" id="dayTitle" aria-live="polite"></p>
+        <p class="hint" id="slotHint">מוצגות רק שעות פנויות. התור נשמר אחרי שם ונייד.</p>
         <div class="slots" id="slots" role="radiogroup" aria-label="בחירת שעה"></div>
       </div>
 
@@ -106,18 +106,20 @@
           <div id="idFields">
             <div class="two">
               <div><label for="fName">איך קוראים לך?</label>
-              <input id="fName" name="name" autocomplete="given-name" required placeholder="השם שלך" maxlength="40"></div>
+              <input id="fName" name="name" autocomplete="given-name" required placeholder="השם שלך" maxlength="40">
+              <p class="err" id="fNameErr" role="alert" hidden>צריך שם, כדי שאליסף יידע מי מגיע</p></div>
               <div><label for="fPhone">מספר נייד <small>(לזיהוי מהיר בפעם הבאה)</small></label>
-              <input id="fPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" required placeholder="050-1234567" maxlength="14"></div>
+              <input id="fPhone" name="phone" type="tel" inputmode="tel" autocomplete="tel" dir="ltr" required placeholder="050-1234567" maxlength="14">
+              <p class="err" id="fPhoneErr" role="alert" hidden>צריך מספר נייד ישראלי, למשל <span dir="ltr">050-1234567</span></p></div>
             </div>
-            <p class="err" id="fNameErr" role="alert" hidden>רק שם, כדי שאליסף יידע מי מגיע</p>
-            <p class="err" id="fPhoneErr" role="alert" hidden>מספר נייד ישראלי, למשל 050-1234567</p>
             <label class="chk"><input type="checkbox" id="fRemember" checked> <span>זכור אותי במכשיר הזה – בפעם הבאה בלי למלא כלום</span></label>
             <label class="chk" id="optInBox"><input type="checkbox" id="fOptIn"> <span>אשמח לקבל תזכורות והטבות בוואטסאפ</span></label>
             <p class="hint" id="privacy"></p>
           </div>
           <div id="addonBox"></div>
           <div id="perkBox" role="radiogroup" aria-label="הטבה"></div>
+          <details class="more" id="moreBox">
+          <summary id="moreTxt">יום הולדת והערה</summary>
           <div id="bdayBox">
             <label for="fBdD">יום הולדת <small>(לא חובה)</small></label>
             <small class="bd-hint">אליסף ישלח לך ברכה עם הטבה בוואטסאפ לקראת היום. נשמר פעם אחת.</small>
@@ -126,6 +128,7 @@
           </div>
           <label for="fNote">הערה <small>(לא חובה)</small></label>
           <input id="fNote" name="note" maxlength="120" placeholder="למשל: רוצה פייד נמוך">
+          </details>
           <div class="send" id="sendBtns"></div>
           <p class="hint" id="sendHint" aria-live="polite"></p>
           <p class="reassure" id="reassure"></p>
@@ -156,10 +159,10 @@
     <div class="sec-head">
       <h2 id="worksTitle">תיק עבודות</h2>
     </div>
-    <h3 class="sub">וידאו</h3>
-    <div class="rail reels" id="reels" tabindex="0" aria-label="סרטוני עבודות"></div>
+    <div class="sub-row"><h3 class="sub">וידאו</h3><button type="button" class="link" id="motionBtn">עצירת התנועה</button></div>
+    <div class="rail reels" id="reels" role="group" tabindex="0" aria-label="סרטוני עבודות"></div>
     <h3 class="sub">תמונות</h3>
-    <div class="rail photos" id="photos" tabindex="0" aria-label="תמונות עבודות"></div>
+    <div class="rail photos" id="photos" role="group" tabindex="0" aria-label="תמונות עבודות"></div>
     <p id="instaMore"></p>
   </div>
 </section>

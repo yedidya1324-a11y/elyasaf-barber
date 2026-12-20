@@ -11,7 +11,7 @@
   color-scheme:dark;
 }
 *,*::before,*::after{box-sizing:border-box}
-html{scroll-behavior:smooth;scroll-padding-top:72px;-webkit-text-size-adjust:100%}
+html{scroll-behavior:smooth;scroll-padding:72px 0 calc(var(--dock) + 12px);-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--f-body);overflow-x:clip;padding-bottom:calc(var(--dock) + env(safe-area-inset-bottom))}
 img,video,canvas{max-width:100%;display:block}
 a{color:inherit}
@@ -141,7 +141,7 @@ section{padding:64px 0}
 .summary .total b{color:var(--gold);font-family:var(--f-display);font-weight:400;font-size:22px}
 label{display:block;font-weight:500;margin:12px 0 6px}
 label small{color:var(--mute);font-weight:400}
-input[type=text],input:not([type]){width:100%;min-height:50px;border-radius:6px;border:1.5px solid var(--line);background:var(--bg);padding:0 14px;font-size:16px}
+input[type=text],input[type=tel],input:not([type]){width:100%;min-height:50px;border-radius:6px;border:1.5px solid var(--line);background:var(--bg);padding:0 14px;font-size:16px}
 input:focus{border-color:var(--gold)}
 input[aria-invalid=true]{border-color:var(--red)}
 .err{color:#ff8a98;font-size:14px;margin:6px 0 0}
@@ -244,9 +244,10 @@ a.next-slot:hover{border-color:var(--gold)}
 .live.open{background:#3ccb7f22;color:var(--ok)}
 .live.closed{background:#e0283e22;color:#ff8a98}
 .hours{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
-.hours td{padding:8px 0;border-bottom:1px solid var(--line)}
+.hours th{text-align:start;font-weight:inherit}
+.hours td,.hours th{padding:8px 0;border-bottom:1px solid var(--line)}
 .hours td:last-child{text-align:left;direction:ltr}
-.hours tr.today td{color:var(--gold);font-weight:700}
+.hours tr.today td,.hours tr.today th{color:var(--gold);font-weight:700}
 .hours .off{color:var(--mute)}
 .faq details{border-bottom:1px solid var(--line)}
 .faq summary{cursor:pointer;list-style:none;padding:12px 0;font-weight:700;display:flex;justify-content:space-between;gap:10px}
@@ -355,3 +356,20 @@ a.next-slot:hover{border-color:var(--gold)}
   .scroller:has(>.days){display:flex;align-items:center;gap:6px}
   .scroller>.days{flex:1;min-width:0}
 }
+
+/* ---------- ביקורת ממשק וטופס ---------- */
+input[type=text],input[type=tel],input:not([type]),#bdayBox select{border:1.5px solid #73737f}
+input[aria-invalid=true]{border-color:var(--red)!important}
+h2{text-wrap:balance}
+.btn-sm,.link,.back{min-height:44px}
+.day em{font-size:12px}
+.perk-t{margin:8px 0 0;font-weight:500}
+.more{margin-top:14px;border-block:1px solid var(--line)}
+.more summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;min-height:50px;font-weight:500}
+.more summary small{color:var(--mute);font-weight:400}
+.more summary::-webkit-details-marker{display:none}
+.more summary::after{content:"+";margin-inline-start:auto;color:var(--gold);font-size:22px;line-height:1}
+.more[open] summary::after{content:"\2212"}
+.more[open]{padding-bottom:16px}
+.sub-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:26px 0 12px}.sub-row .sub{margin:0}
+.still .hero-logo,.still .pole b::before,.still .stripe::before,.still .dot::after{animation-play-state:paused}
